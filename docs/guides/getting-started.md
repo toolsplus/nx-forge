@@ -196,6 +196,8 @@ app:
 
 The most significant bit to note here is that the `path` property of the `project-page` resource must reference the Custom UI project name from the previous step. This declaration tells the Nx Forge plugin which Nx app project corresponds to the `project-page` resource. If you are unsure about the project name, you can always look it up via the `name` property in the `project.json` file. The plugin will replace the project name path with the path to the actual Custom UI build artifact during the Forge app build. Refer to [the project graph concept documentation](../concepts/project-graph) for further details.
 
+The `permissions.content.styles` entry is only needed if your Custom UI uses Atlassian Design System components (`@atlaskit/*`). They are styled with Atlassian's Compiled CSS-in-JS library, which adds `<style>` elements to the page at runtime, and Forge's content security policy blocks those unless the manifest allows `unsafe-inline`. Plain CSS doesn't need it, because Nx writes it to a separate stylesheet. Remove the entry if you don't use these components, so that the app keeps the stricter policy. See [content permissions](https://developer.atlassian.com/platform/forge/manifest-reference/permissions/) in the Forge docs.
+
 ### Configuring target defaults
 
 Technically, we have everything in place to build, package, and deploy our Forge app. However, to make our lives even easier, it is helpful to configure a few target defaults. Open the `nx.json` file in your workspace root and update or add the `targetDefaults` as follows:

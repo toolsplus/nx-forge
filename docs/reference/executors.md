@@ -127,7 +127,7 @@ _Mirrors the [register command](https://developer.atlassian.com/platform/forge/c
 nx tunnel <nx-forge-app-name>
 ```
 
-Starts the `tunnel` target for all Custom UI projects defined in the `manifest.yml` of the Forge app project named `<nx-forge-app-name>` on their specified tunnel port. After that, starts a build process in watch mode for the Forge app itself and runs [`package`](#package) once, before ultimately, starting the Forge `tunnel` process for the Forge app.
+Starts the `serve` target for all Custom UI projects defined in the `manifest.yml` of the Forge app project named `<nx-forge-app-name>` on their specified tunnel port. After that, starts a build process in watch mode for the Forge app itself and runs [`package`](#package) once, before ultimately, starting the Forge `tunnel` process for the Forge app.
 
 ::: warning
 Inside a workspace, `forge tunnel` can load a module that is missing from the bundle from the workspace's `node_modules`. Your functions then work in the tunnel but fail after deployment. The [completeness check](#bundle-completeness) of the [`package`](#package) executor catches this before you deploy, unless the code computes the module name at runtime.
