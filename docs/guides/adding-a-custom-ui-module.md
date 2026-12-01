@@ -144,6 +144,8 @@ app:
 
 The wiring of the Custom UI to the Forge application happens in the `path` property of the `project-page` resource. The `path` property must reference the Custom UI project name from the previous step. If you are unsure about the project name, you can always look it up via the `name` property in the `project.json` file. The plugin will replace the project name path with the path to the actual Custom UI build artifact during the Forge app build. Refer to [the project graph concept documentation](../concepts/project-graph) for further details.
 
+The `permissions.content.styles` entry is only needed if your Custom UI uses Atlassian Design System components (`@atlaskit/*`). They are styled with Atlassian's Compiled CSS-in-JS library, which adds `<style>` elements to the page at runtime, and Forge's content security policy blocks those unless the manifest allows `unsafe-inline`. Plain CSS doesn't need it, because Nx writes it to a separate stylesheet. Remove the entry if you don't use these components, so that the app keeps the stricter policy. See [content permissions](https://developer.atlassian.com/platform/forge/manifest-reference/permissions/) in the Forge docs.
+
 With the default Nx workspace configuration, [the task pipeline](https://nx.dev/features/run-tasks#defining-a-task-pipeline) is preconfigured such that before running the `build` target, it needs to run the `build` target on all the projects the current project depends on. This means if we run:
 
 ```shell
