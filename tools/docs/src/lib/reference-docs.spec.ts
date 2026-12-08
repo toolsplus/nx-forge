@@ -109,7 +109,7 @@ describe('reference docs utilities', () => {
     expect(registerMarkdown).toContain('`--developerSpaceId`');
     expect(registerMarkdown).toContain('`-s`');
     expect(registerMarkdown).not.toContain('outputPath');
-    expect(tunnelMarkdown).not.toContain('preTunnelTimeout');
+    expect(tunnelMarkdown).not.toContain('outputPath');
     expect(deployMarkdown).toContain('`--approve`');
     expect(deployMarkdown).toContain('`array`');
     expect(deployMarkdown).toContain('`--majorVersion`');

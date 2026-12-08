@@ -33,7 +33,7 @@ catalog:
   acorn: '^8.19.0'
   acorn-walk: '^8.3.5'
   conventional-changelog-conventionalcommits: '^9.3.1'
-  cross-spawn: '7.0.6'
+  cross-spawn: '^7.1.2'
   dotenv: '^16.0.3'
   eslint: '^9.8.0'
   eslint-config-prettier: '10.1.8'

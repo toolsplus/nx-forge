@@ -46,7 +46,7 @@ describe('waitForBundle', () => {
   it('should time out if the build writes no bundle', async () => {
     const ready = waitForBundle(outputPath, 1000);
     const result = expect(ready).rejects.toThrow(
-      'Tunnel preparation timed out'
+      /Tunnel preparation timed out.*--preTunnelTimeout=/
     );
 
     await jest.advanceTimersByTimeAsync(1000);

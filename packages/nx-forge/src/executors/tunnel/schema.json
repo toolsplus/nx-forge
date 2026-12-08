@@ -25,9 +25,8 @@
     },
     "preTunnelTimeout": {
       "type": "number",
-      "description": "Max milliseconds to wait for tunnel preparation tasks.",
-      "default": 5000,
-      "visible": false
+      "description": "Maximum time in milliseconds to wait for the first build of the Forge app before starting the tunnel. Increase it if the first build takes longer.",
+      "default": 30000
     }
   },
   "required": ["outputPath"]

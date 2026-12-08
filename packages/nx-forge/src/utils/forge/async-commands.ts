@@ -66,3 +66,35 @@ export const runForgeCommandAsync = (
     });
   });
 };
+
+/**
+ * Runs the given Forge CLI command and resolves with what it printed to stdout.
+ *
+ * @param args List of string arguments passed to the forge command, e.g. ['--version']
+ * @param opts Execution options
+ */
+export const readForgeCommandOutput = (
+  args: string[],
+  opts: { env?: NodeJS.ProcessEnv; cwd?: string } = {}
+): Promise<string> => {
+  const cliProcess = spawn('forge', args, {
+    cwd: opts.cwd,
+    env: withWorkspaceBin({ ...process.env, ...opts.env }),
+    stdio: ['ignore', 'pipe', 'inherit'],
+  });
+  const chunks: string[] = [];
+  cliProcess.stdout?.setEncoding('utf8');
+  cliProcess.stdout?.on('data', (chunk: string) => chunks.push(chunk));
+  return new Promise((resolve, reject) => {
+    cliProcess.once('close', (code: number) => {
+      if (code === 0) {
+        resolve(chunks.join(''));
+      } else {
+        reject(new Error('Exit with error code: ' + code));
+      }
+    });
+    cliProcess.once('error', (err: Error) => {
+      reject(err);
+    });
+  });
+};

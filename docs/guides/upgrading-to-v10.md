@@ -66,7 +66,7 @@ Older versions of the Forge CLI do not support manual packaging. Install version
 npm install -g @forge/cli@latest
 ```
 
-If your workspace has `@forge/cli` as a dependency, update it there as well: Nx Forge runs the workspace's Forge CLI before the global one.
+If your workspace has `@forge/cli` as a dependency, update it there as well: Nx Forge runs the workspace's Forge CLI before the global one. Update the version wherever your CI pins the Forge CLI, too. The `deploy` and `tunnel` executors stop with an error if the Forge CLI is older than 15.1.0.
 
 ## 2. Run the migration
 
