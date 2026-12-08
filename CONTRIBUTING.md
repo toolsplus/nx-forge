@@ -30,6 +30,15 @@ To execute the end-to-end tests affected by a change
 
     nx affected:e2e
 
+### Cleaning up leftover test apps
+
+Each end-to-end run registers a Forge app named `nx-forge-test-app-<timestamp>-<random>` and deletes it at the end. A cancelled or failed run can leave the app behind, and leftover apps can make the Forge CLI print warnings that fail the tests. The scheduled `Clean up E2E test apps` workflow uninstalls and deletes test apps older than 24 hours once a day. To clean up sooner, run the workflow manually, or run the cleanup locally with the credentials in `e2e/nx-forge-e2e/.env`:
+
+    nx run e2e-test-apps:cleanup --dry-run
+    nx run e2e-test-apps:cleanup --max-age-hours=1
+
+It only touches apps whose name starts with `nx-forge-test-app-`, that are in the configured Developer Space or in none, and that are not installed on any site other than the E2E site.
+
 ## Creating a beta release
 
 If you are working on a plugin version that contains breaking changes, it should be first merged into the beta branch. The beta branch will publish beta release beta versions of the plugin, e.g. @toolsplus/nx-forge@3.0.0-beta.1. This is great for acceptance testing before the changes are merged into the main branch.

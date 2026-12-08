@@ -1,0 +1,51 @@
+name: Clean up E2E test apps
+# E2E runs register a Forge app each and delete it at the end, but a cancelled
+# or timed-out job leaves it behind. Leftover apps, especially ones outside a
+# Developer Space, make the Forge CLI print warnings that fail the E2E tests.
+on:
+  schedule:
+    - cron: '23 4 * * *'
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: List the apps it would uninstall and delete without changing anything
+        type: boolean
+        default: false
+      max-age-hours:
+        description: Only delete test apps older than this many hours
+        type: number
+        default: 24
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cleanup-e2e-test-apps
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    name: Clean up E2E test apps
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-node-and-pnpm
+        with:
+          cache: false
+          node: '24'
+      - run: pnpm install --frozen-lockfile
+      - name: Uninstall and delete stale test apps
+        env:
+          FORGE_EMAIL: ${{ vars.FORGE_EMAIL }}
+          FORGE_API_TOKEN: ${{ secrets.FORGE_API_TOKEN }}
+          ATLASSIAN_PRODUCT: ${{ vars.ATLASSIAN_PRODUCT }}
+          ATLASSIAN_SITE_URL: ${{ vars.ATLASSIAN_SITE_URL }}
+          DEVELOPER_SPACE_ID: ${{ secrets.DEVELOPER_SPACE_ID }}
+          # Inputs are empty on schedule: no dry run, default age.
+          DRY_RUN: ${{ inputs.dry-run }}
+          MAX_AGE_HOURS: ${{ inputs.max-age-hours || 24 }}
+        run: |
+          if [ "$DRY_RUN" = true ]; then dry_run=--dry-run; fi
+          pnpm nx run e2e-test-apps:cleanup --max-age-hours="$MAX_AGE_HOURS" $dry_run
