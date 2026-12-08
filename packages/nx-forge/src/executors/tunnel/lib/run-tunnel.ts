@@ -8,6 +8,9 @@ import { forwardTerminationSignals } from './forward-termination-signals';
 import { stopProcessTree } from './stop-process-tree';
 import { BUNDLE_DIRECTORY } from '../../../shared/forge-output-path';
 
+/** Matches the `preTunnelTimeout` default in the tunnel executor schema. */
+const DEFAULT_PRE_TUNNEL_TIMEOUT_MS = 30000;
+
 /**
  * Waits until the build has written the bundle to the output path.
  *
@@ -16,12 +19,12 @@ import { BUNDLE_DIRECTORY } from '../../../shared/forge-output-path';
  * exists.
  *
  * @param outputPath App output path
- * @param timeoutMs Timeout in ms
+ * @param timeoutMs Timeout in ms, 30 seconds if not set
  * @param initialDelayMs Initial delay before re-checking the condition
  */
 export async function waitForBundle(
   outputPath: string,
-  timeoutMs: number,
+  timeoutMs = DEFAULT_PRE_TUNNEL_TIMEOUT_MS,
   initialDelayMs = 200
 ): Promise<boolean> {
   const bundleEntry = path.join(outputPath, BUNDLE_DIRECTORY, 'index.js');

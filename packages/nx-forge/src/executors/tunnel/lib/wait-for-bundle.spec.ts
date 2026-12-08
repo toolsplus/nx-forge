@@ -53,4 +53,13 @@ describe('waitForBundle', () => {
 
     await result;
   });
+
+  it('should time out after 30 seconds without a timeout option', async () => {
+    const ready = waitForBundle(outputPath, undefined);
+    const result = expect(ready).rejects.toThrow(/within 30000 ms/);
+
+    await jest.advanceTimersByTimeAsync(30000);
+
+    await result;
+  });
 });
