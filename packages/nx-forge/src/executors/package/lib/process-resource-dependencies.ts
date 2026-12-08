@@ -52,7 +52,7 @@ export async function processResourceDependencies(
         .join('\n')}`
     );
   } else {
-    logger.info(`Plugin did not detected any UI resources in the manifest.yml`);
+    logger.info(`Plugin did not detect any UI resources in the manifest.yml`);
   }
 
   uiResources.forEach((r) =>
