@@ -26,15 +26,15 @@ jobs:
           cache: false
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec commitlint --from ${{ github.event.pull_request.base.sha }} --to ${{ github.event.pull_request.head.sha }} --verbose
+      - run: pnpm nx format:check --all
       - run: pnpm nx affected --target=lint --parallel=2
 
+  # Separate jobs instead of an OS matrix, so that E2E waits for the Ubuntu
+  # build only. The Windows build takes about twice as long and runs alongside.
   build-and-test:
-    name: Build and test (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-    steps:
+    name: Build and test (ubuntu-latest)
+    runs-on: ubuntu-latest
+    steps: &build-and-test-steps
       - uses: actions/checkout@v5
         with:
           ref: ${{ github.event.pull_request.head.sha }}
@@ -52,9 +52,20 @@ jobs:
         env:
           NODE_OPTIONS: '--throw-deprecation'
 
+  build-and-test-windows:
+    name: Build and test (windows-latest)
+    runs-on: windows-latest
+    steps: *build-and-test-steps
+
   e2e:
     name: E2E
     needs: [quality, build-and-test]
+    # One E2E run per pull request at a time. A newer push replaces a waiting
+    # run but never cancels a running one, which would leave its registered
+    # Forge apps installed on the test site.
+    concurrency:
+      group: e2e-${{ github.ref }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -68,6 +79,8 @@ jobs:
       - uses: ./.github/actions/setup-node-and-pnpm
         with:
           cache: true
+          # Forge CLI supports Node.js 22.x and 24.x only.
+          node: '24'
       - name: 'Create E2E env file'
         run: |
           echo FORGE_EMAIL=${{ vars.FORGE_EMAIL }} >> e2e/nx-forge-e2e/.env
@@ -76,6 +89,6 @@ jobs:
           echo ATLASSIAN_SITE_URL=${{ vars.ATLASSIAN_SITE_URL }} >> e2e/nx-forge-e2e/.env
           echo DEVELOPER_SPACE_ID=${{ secrets.DEVELOPER_SPACE_ID }} >> e2e/nx-forge-e2e/.env
       - run: pnpm install --frozen-lockfile
-      - run: pnpm nx affected --target=e2e --parallel=2 --no-silent
+      - run: pnpm nx affected --target=e2e --parallel=2 --no-silent --outputStyle=stream
         env:
           NODE_OPTIONS: '--no-deprecation'

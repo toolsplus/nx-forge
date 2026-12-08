@@ -1,6 +1,7 @@
 import { ExecutorContext, logger } from '@nx/devkit';
 import { DeployExecutorOptions } from './schema';
 import { runForgeCommandAsync } from '../../utils/forge/async-commands';
+import { assertSupportedForgeCli } from '../../utils/forge/forge-cli-version';
 import { transformManifestYml } from './lib/transform-manifest-yml';
 
 const normalizeOptions = (
@@ -27,6 +28,13 @@ export default async function runExecutor(
   context: ExecutorContext
 ) {
   const options = normalizeOptions(rawOptions, context);
+
+  try {
+    await assertSupportedForgeCli();
+  } catch (err) {
+    logger.error(err instanceof Error ? err.message : String(err));
+    return { success: false };
+  }
 
   if (options.manifestTransform && options.manifestTransform !== '') {
     logger.info(

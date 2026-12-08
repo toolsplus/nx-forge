@@ -2,6 +2,10 @@
 
 As of plugin version 2.2.0, the plugin ships with migration scripts that allow you to use the [`nx migrate`](https://nx.dev/packages/nx/documents/migrate) to update your workspace to a newer version of `nx-forge`.
 
+::: tip Version 10
+Version 10 needs changes that `nx migrate` cannot always make for you. Read [Upgrading to v10](upgrading-to-v10.md) first.
+:::
+
 Each plugin version supports the Nx versions in its `nx` peer dependency, for example plugin version 9 requires Nx 24. `nx migrate` only updates the package you name, so if the new plugin version requires a newer Nx version, update Nx first and then the plugin. Run the migrations of each step and follow the instructions in the terminal output before you start the next step:
 
 ```shell

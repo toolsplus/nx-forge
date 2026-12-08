@@ -2,14 +2,6 @@
 
 [UI Kit](https://developer.atlassian.com/platform/forge/ui-kit/) is a way of providing a user interface in a Forge application. It allows developers to build natively rendered UIs in React. In this guide, we explain how to add a UI Kit project to an existing Forge app.
 
-::: info
-UI Kit support is experimental. Please try it out and let us know if you face any issues.
-:::
-
-## Enabling UI Kit packaging
-
-Unfortunately, UI Kit and Custom UI packaging do not work the same way. To avoid breaking any existing builds, the default packaging mechanism is currently only compatible with Custom UI. However, you can enable UI Kit-compatible packaging by setting the `uiKit2Packaging` option on the [`package`](../reference/executors.md#package) target.
-
 ## Installing UI Kit dependencies
 
 Install the `@forge/react` UI Kit package that includes required UI Kit dependencies:
@@ -38,15 +30,16 @@ nx g @nx/react:app <ui-kit-app-name> --directory=apps/<ui-kit-app-name> --style=
 
 To get the React application working as a UI Kit user interface, update the `apps/<ui-kit-app-name>/webpack.config.js` file by making the following edits:
 
-* Add the `commonChunk: false` and `runtimeChunk: false` options to Nx Webpack plugin configuration. We do not want Webpack to generate extra chunks.
-* Update the `outputHashing` option to `none`. Output filenames containing hashes are currently not supported by the packaging process.
-* Remove the `index` option and the `index.html` file indicated by the option value.
-* Remove assets from the `assets` option if they are unused.
+- Add the `commonChunk: false` and `runtimeChunk: false` options to Nx Webpack plugin configuration. We do not want Webpack to generate extra chunks.
+- Update the `outputHashing` option to `none`. Output filenames containing hashes are currently not supported by the packaging process.
+- Remove the `index` option and the `index.html` file indicated by the option value.
+- Remove assets from the `assets` option if they are unused.
 
 :::code-group
+
 ```js{17,21-23}[webpack.config.js]:line-numbers
-const { NxWebpackPlugin } = require('@nx/webpack');
-const { NxReactWebpackPlugin } = require('@nx/react');
+const { NxAppWebpackPlugin } = require('@nx/webpack/app-plugin');
+const { NxReactWebpackPlugin } = require('@nx/react/webpack-plugin');
 const { join } = require('path');
 
 module.exports = {
@@ -57,7 +50,7 @@ module.exports = {
     port: 4200,
   },
   plugins: [
-    new NxWebpackPlugin({
+    new NxAppWebpackPlugin({
       tsConfig: './tsconfig.app.json',
       compiler: 'babel',
       main: './src/main.tsx',
@@ -78,11 +71,13 @@ module.exports = {
   ],
 };
 ```
+
 :::
 
 The generated React application is not compatible with UI Kit. Replace the `app.tsx` and `main.tsx` files with the following example content:
 
 :::code-group
+
 ```tsx[app.tsx]
 import {Text} from '@forge/react';
 
@@ -102,17 +97,18 @@ ForgeReconciler.render(
   </React.StrictMode>
 );
 ```
-:::
 
+:::
 
 ## Wiring the UI Kit project
 
 The final step is to connect the UI Kit project to the Forge application. This step is crucial for Nx Forge to [register the dependency with the Nx project graph](../concepts/project-graph) and for the Nx Forge package task to assemble the Forge app correctly.
 
-In the Forge app project, open the generated `manifest.yml` file and add a UI Kit module and the corresponding resource entry. The example below adds the `jira:globalPage` module and the `global-page` resource declaration.
+In the Forge app project, open the generated `manifest.yml` file and add a UI Kit module and the corresponding resource entry. Keep the generated `app` section as it is. The example below adds the `jira:globalPage` module and the `global-page` resource declaration.
 
 :::code-group
-```yaml{2-8,12-20}[manifest.yml]:line-numbers
+
+```yaml{2-8,12-16}[manifest.yml]:line-numbers
 modules:
   jira:globalPage:
     - key: global-page
@@ -131,7 +127,13 @@ resources:
       port: 4200
 app:
   id: ari:cloud:ecosystem::app/to-be-generated
+  runtime:
+    name: nodejs24.x
+  package:
+    bundler: manual@2026
+    path: functions
 ```
+
 :::
 
 The wiring of the UI Kit app to the Forge application happens in the `path` property of the `global-page` resource. The `path` property must reference the UI Kit project name from the previous step. The plugin will replace this path with the path to the actual UI Kit build artifact during the Forge app build. Refer to [the project graph concept documentation](../concepts/project-graph) for further details.

@@ -16,12 +16,10 @@ my-nx-workspace/
 │   ├── my-forge-app-1
 │   │   |── src
 │   │   |── manifest.yml
-│   │   |── package.json
 │   │   |── project.json
 │   ├── my-forge-app-2
 │   │   |── src
 │   │   |── manifest.yml
-│   │   |── package.json
 │   │   |── project.json
 │   ├── custom-ui-a
 │   ├── ui-kit-ui-b
@@ -39,6 +37,22 @@ my-nx-workspace/
 
 `/dist/` contains the build output. Look here if you would like to inspect the compiled code and what's being deployed.
 
+## Build output
+
+Each Forge app gets its own folder in `dist`, its _artifact directory_. After the `build` and `package` targets have run, it contains everything the Forge CLI deploys:
+
+```
+dist/apps/my-forge-app-1/
+├── functions
+│   ├── index.js
+│   ├── index.js.map
+│   └── assets
+├── resources
+│   ├── custom-ui-a
+│   └── ui-kit-ui-b
+└── manifest.yml
+```
+
 ## Benefits
 
 ### Maintain one or more Forge apps in the same workspace
@@ -47,7 +61,7 @@ The workspace layout allows maintaining one or more Forge applications within th
 
 ### Build and test individual components independently
 
-The fact that Forge application projects, Custom UI projects, and shared library projects can be laid out and managed as individual pieces allows building and testing each part completely independent of each other. 
+The fact that Forge application projects, Custom UI projects, and shared library projects can be laid out and managed as individual pieces allows building and testing each part completely independent of each other.
 
 ### Typescript by default
 
