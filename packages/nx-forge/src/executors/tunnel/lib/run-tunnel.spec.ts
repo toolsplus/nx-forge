@@ -17,7 +17,7 @@ const options = {
   outputPath: 'dist/apps/my-app',
   debug: false,
   verbose: false,
-  preTunnelTimeout: 5000,
+  preTunnelTimeout: 30000,
 };
 
 const startTunnel = (signal?: AbortSignal) => {

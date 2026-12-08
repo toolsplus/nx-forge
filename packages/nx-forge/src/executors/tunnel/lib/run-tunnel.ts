@@ -34,9 +34,8 @@ export async function waitForBundle(
     const remaining = deadline - Date.now();
     if (remaining <= 0) {
       throw new Error(
-        `Tunnel preparation timed out: The build did not write ${bundleEntry} within ${timeoutMs} ms.
-
-        You can set a longer time out using the 'preTunnelTimeout' option of the tunnel executor.`
+        `Tunnel preparation timed out: the build did not write ${bundleEntry} within ${timeoutMs} ms. ` +
+          `If the first build of the app takes longer, increase the timeout with the tunnel's 'preTunnelTimeout' option, for example --preTunnelTimeout=60000.`
       );
     }
     // Wake up at the deadline at the latest, so that a bundle written late

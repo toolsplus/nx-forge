@@ -11,7 +11,7 @@ import {
 import { tmpdir } from 'os';
 import { delimiter, join } from 'path';
 import { workspaceRoot } from '@nx/devkit';
-import { runForgeCommandAsync } from './async-commands';
+import { readForgeCommandOutput, runForgeCommandAsync } from './async-commands';
 
 jest.mock('@nx/devkit', () => ({
   ...jest.requireActual('@nx/devkit'),
@@ -26,6 +26,10 @@ jest.mock('@nx/devkit', () => ({
         )
     ),
 }));
+
+afterAll(() => {
+  rmSync(workspaceRoot, { recursive: true, force: true });
+});
 
 describe('runForgeCommandAsync', () => {
   const workspaceBinPath = join(workspaceRoot, 'node_modules', '.bin');
@@ -50,10 +54,6 @@ describe('runForgeCommandAsync', () => {
     rmSync(testRoot, { recursive: true, force: true });
     rmSync(workspaceBinPath, { recursive: true, force: true });
     jest.clearAllMocks();
-  });
-
-  afterAll(() => {
-    rmSync(workspaceRoot, { recursive: true, force: true });
   });
 
   it('preserves Forge CLI arguments without shell interpretation', async () => {
@@ -123,6 +123,42 @@ describe('runForgeCommandAsync', () => {
   });
 });
 
+describe('readForgeCommandOutput', () => {
+  const workspaceBinPath = join(workspaceRoot, 'node_modules', '.bin');
+  let testRoot: string;
+
+  beforeEach(() => {
+    testRoot = mkdtempSync(join(tmpdir(), 'nx-forge-command-'));
+    mkdirSync(workspaceBinPath, { recursive: true });
+    createForgeShim(workspaceBinPath, 'workspace');
+  });
+
+  afterEach(() => {
+    rmSync(testRoot, { recursive: true, force: true });
+    rmSync(workspaceBinPath, { recursive: true, force: true });
+  });
+
+  it('resolves with what the Forge CLI prints', async () => {
+    await expect(
+      readForgeCommandOutput(['--version'], {
+        env: createEnvironment(testRoot, join(testRoot, 'invocation.json'), {
+          FORGE_STDOUT: '16.1.0\n',
+        }),
+      })
+    ).resolves.toEqual('16.1.0\n');
+  });
+
+  it('rejects when the Forge CLI exits with a non-zero code', async () => {
+    await expect(
+      readForgeCommandOutput(['--version'], {
+        env: createEnvironment(testRoot, join(testRoot, 'invocation.json'), {
+          FORGE_EXIT_CODE: '3',
+        }),
+      })
+    ).rejects.toThrow('Exit with error code: 3');
+  });
+});
+
 function createEnvironment(
   binPath: string,
   invocationPath: string,
@@ -145,6 +181,7 @@ function createForgeShim(directory: string, source: string): void {
     scriptPath,
     [
       "const { writeFileSync } = require('fs');",
+      'process.stdout.write(process.env.FORGE_STDOUT ?? "");',
       'writeFileSync(',
       '  process.env.FORGE_INVOCATION_PATH,',
       '  JSON.stringify({',

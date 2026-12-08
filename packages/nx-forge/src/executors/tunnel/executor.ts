@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { ExecutorContext, logger } from '@nx/devkit';
 import { combineAsyncIterables } from '@nx/devkit/internal';
 import { BUNDLE_DIRECTORY } from '../../shared/forge-output-path';
+import { assertSupportedForgeCli } from '../../utils/forge/forge-cli-version';
 import { TunnelExecutorOptions } from './schema';
 import runTunnel, { waitForBundle } from './lib/run-tunnel';
 import { getCustomUiProjects } from './lib/extract-custom-ui-projects';
@@ -31,6 +32,13 @@ export default async function runTunnelExecutor(
     throw new Error('No project name provided in executor context.');
   }
 
+  try {
+    await assertSupportedForgeCli();
+  } catch (err) {
+    logger.error(err instanceof Error ? err.message : String(err));
+    return { success: false };
+  }
+
   const customUIProjectConfigs = await getCustomUiProjects(context);
 
   const customUIIters = await startCustomUIs(customUIProjectConfigs, context);
@@ -50,8 +58,7 @@ export default async function runTunnelExecutor(
   );
 
   try {
-    const preTunnelTimeout = options.preTunnelTimeout ?? 5000;
-    await waitForBundle(options.outputPath, preTunnelTimeout);
+    await waitForBundle(options.outputPath, options.preTunnelTimeout);
 
     for await (const output of await runTarget(
       { project: context.projectName, target: 'package' },
