@@ -80,14 +80,22 @@
       "options": {
         "targetName": "test"
       },
-      "include": ["packages/nx-forge/**/*", "tools/docs/**/*"]
+      "include": [
+        "packages/nx-forge/**/*",
+        "tools/docs/**/*",
+        "tools/e2e-test-apps/**/*"
+      ]
     },
     {
       "plugin": "@nx/eslint/plugin",
       "options": {
         "targetName": "lint"
       },
-      "include": ["packages/nx-forge/**/*", "tools/docs/**/*"]
+      "include": [
+        "packages/nx-forge/**/*",
+        "tools/docs/**/*",
+        "tools/e2e-test-apps/**/*"
+      ]
     }
   ]
 }

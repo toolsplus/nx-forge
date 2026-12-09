@@ -1,0 +1,16 @@
+{
+  "name": "e2e-test-apps",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "tools/e2e-test-apps/src",
+  "projectType": "library",
+  "tags": [],
+  "// targets": "to see all targets run: nx show project e2e-test-apps --web",
+  "targets": {
+    "cleanup": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "ts-node --project tools/e2e-test-apps/tsconfig.lib.json tools/e2e-test-apps/src/main.ts"
+      }
+    }
+  }
+}
