@@ -1,5 +1,6 @@
 import { ManifestSchema, Modules, Resources } from '@forge/manifest';
 import { logger } from '@nx/devkit';
+import { hasManualBundlingConfiguration } from './packaging';
 
 /**
  * A single entry of the manifest `resources` list. `@forge/manifest` only
@@ -185,6 +186,9 @@ export const getResourceTypeIndex = (
  *
  * - If the resource is referenced by a module as a 'resource', infer a Custom
  *   UI or UI Kit resource.
+ * - If the resource has the manual bundling configuration, which only UI Kit
+ *   resources support, infer a UI Kit resource. These are typically UI Kit
+ *   modal dialogs that no module references.
  * - If the resource key is referenced via resource string interpolation
  *   (resource:<resource-key>;) anywhere in the manifest, infer a static resource.
  * - Else infer Custom UI. These kinds of resources are typically used as Modal
@@ -228,6 +232,11 @@ export const resourceTypeByResourceDefinition = (
       moduleResourceReferencesByResourceKey[resource.key];
     if (maybeResourceRef) {
       return maybeResourceRef.type;
+    }
+
+    // Only UI Kit resources support the manual bundling configuration.
+    if (hasManualBundlingConfiguration(resource)) {
+      return 'ui-kit';
     }
 
     // If the resource key is referenced in the manifest via a resource

@@ -1,14 +1,14 @@
 import { ExecutorContext } from '@nx/devkit';
 import { runTarget } from './run-target';
 
-export async function startCustomUIs(
-  customUIProjectConfigs: { projectName: string; port: number }[],
+export async function startUIs(
+  uiProjectConfigs: { projectName: string; port: number }[],
   context: ExecutorContext
 ) {
-  const customUIIters: AsyncIterable<{ success: boolean }>[] = [];
+  const uiIters: AsyncIterable<{ success: boolean }>[] = [];
 
-  for (const config of customUIProjectConfigs) {
-    customUIIters.push(
+  for (const config of uiProjectConfigs) {
+    uiIters.push(
       await runTarget(
         { project: config.projectName, target: 'serve' },
         { port: config.port },
@@ -16,5 +16,5 @@ export async function startCustomUIs(
       )
     );
   }
-  return customUIIters;
+  return uiIters;
 }

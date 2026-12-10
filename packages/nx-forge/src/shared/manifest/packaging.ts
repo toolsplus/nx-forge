@@ -1,4 +1,5 @@
 import { BUNDLE_DIRECTORY } from '../forge-output-path';
+import type { HostedResourcesSchema } from './util-manifest';
 
 /**
  * The app packaging configuration that makes the Forge CLI ship the bundle
@@ -55,3 +56,23 @@ export const verifyAppPackagingConfiguration = (
     );
   }
 };
+
+/**
+ * The manual bundling configuration of a resource, which makes the Forge CLI ship a UI Kit
+ * resource as Nx built it instead of bundling it again. It is separate from
+ * the app packaging configuration, which only covers functions.
+ *
+ * @see https://developer.atlassian.com/platform/forge/manifest-reference/resources/
+ */
+export const MANUAL_BUNDLING_CONFIGURATION = {
+  bundler: 'manual@2026',
+} as const;
+
+/**
+ * Whether the resource has the manual bundling configuration.
+ *
+ * @param resource Resource entry of the manifest
+ */
+export const hasManualBundlingConfiguration = (
+  resource: HostedResourcesSchema
+): boolean => resource.bundler === MANUAL_BUNDLING_CONFIGURATION.bundler;

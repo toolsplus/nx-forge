@@ -53,7 +53,7 @@ export async function waitForBundle(
 
 /**
  * Starts the `forge tunnel` process in the app's output directory. The execution of `forge tunnel` will be delayed
- * until all configured Custom UI dev servers are listening on their configured tunnel port.
+ * until all configured UI dev servers are listening on their configured tunnel port.
  *
  * When this process is asked to stop, it stops `forge tunnel` with SIGTERM, so that the tunnel is deregistered.
  *
@@ -62,7 +62,7 @@ export async function waitForBundle(
  */
 export default async function runTunnel(
   options: TunnelExecutorOptions & {
-    customUIProjectConfigs: {
+    uiProjectConfigs: {
       projectName: string;
       port: number;
     }[];
@@ -71,19 +71,19 @@ export default async function runTunnel(
   },
   context: ExecutorContext
 ): Promise<{ id: 'tunnel'; success: boolean }> {
-  if (options.customUIProjectConfigs.length > 0) {
+  if (options.uiProjectConfigs.length > 0) {
     logger.info(
-      `Wait for all Custom UI 'serve' targets to have started and servers are listening...`
+      `Wait for all UI 'serve' targets to have started and servers are listening...`
     );
 
     await Promise.all(
-      options.customUIProjectConfigs.map(({ port }) =>
+      options.uiProjectConfigs.map(({ port }) =>
         waitUntilServerIsListening(port, context)
       )
     );
 
     logger.info(
-      `All Custom UI 'serve' targets have started and servers are listening`
+      `All UI 'serve' targets have started and servers are listening`
     );
   }
 
@@ -93,7 +93,7 @@ export default async function runTunnel(
     ...(options.debug === true ? ['--debug'] : []),
   ];
 
-  // The executor may have stopped while this waited for the Custom UIs.
+  // The executor may have stopped while this waited for the UI dev servers.
   if (options.signal?.aborted) {
     return { id: 'tunnel', success: false };
   }

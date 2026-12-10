@@ -27,6 +27,11 @@
       "description": "Automatically accept terms and conditions in non-interactive mode",
       "alias": "y"
     },
+    "interactive": {
+      "type": "boolean",
+      "description": "Run registration with or without input prompts.",
+      "default": true
+    },
     "verbose": {
       "type": "boolean",
       "description": "Run registration in verbose mode.",

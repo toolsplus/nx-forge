@@ -35,6 +35,8 @@ nx run <nx-forge-app-name>:package
 
 Packages the Forge app project named `<nx-forge-app-name>` into a deployable artifact accepted by the Forge platform. Expects the output of the app's `build` target in `<outputPath>/functions`. The executor checks that the manifest has [manual Forge packaging](https://developer.atlassian.com/platform/forge/manifest-reference/packaging/) configured and that the bundle is complete, then copies `manifest.yml` and the build output of the app's Custom UI and UI Kit resources to `outputPath`.
 
+In the copied `manifest.yml`, it replaces the project name in the `path` of each Custom UI and UI Kit resource with the path of the copied build output. For a UI Kit resource with the [manual bundling configuration](../guides/adding-a-ui-kit-module#wiring-the-ui-kit-project) (`bundler: manual@2026`), that is the build output directory, and the executor fails if the directory has no `index.html`, unless the resource has an `entry` map. For a UI Kit resource without it, the path points at the entry file (`index.js`, `index.jsx`, `main.js` or `main.jsx`), and the executor logs a deprecation warning, because the Forge CLI bundles that file again. See [Migrating UI Kit projects](../guides/migrating-ui-kit-projects).
+
 ### Options
 
 <!-- nx-forge:options executor=package -->
@@ -127,7 +129,7 @@ _Mirrors the [register command](https://developer.atlassian.com/platform/forge/c
 nx tunnel <nx-forge-app-name>
 ```
 
-Starts the `serve` target for all Custom UI projects defined in the `manifest.yml` of the Forge app project named `<nx-forge-app-name>` on their specified tunnel port. After that, starts a build process in watch mode for the Forge app itself and runs [`package`](#package) once, before ultimately, starting the Forge `tunnel` process for the Forge app.
+Starts the `serve` target on the specified tunnel port for every Custom UI project, and every UI Kit project whose resource has the manual bundling configuration and a tunnel port, defined in the `manifest.yml` of the Forge app project named `<nx-forge-app-name>`. After that, starts a build process in watch mode for the Forge app itself and runs [`package`](#package) once, before ultimately, starting the Forge `tunnel` process for the Forge app.
 
 ::: warning
 Inside a workspace, `forge tunnel` can load a module that is missing from the bundle from the workspace's `node_modules`. Your functions then work in the tunnel but fail after deployment. The [completeness check](#bundle-completeness) of the [`package`](#package) executor catches this before you deploy, unless the code computes the module name at runtime.

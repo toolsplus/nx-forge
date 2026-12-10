@@ -14,6 +14,13 @@ import {
   ResourceType,
   ResourceTypeIndex,
 } from '../../../shared/manifest/util-manifest';
+import {
+  hasManualBundlingConfiguration,
+  MANUAL_BUNDLING_CONFIGURATION,
+} from '../../../shared/manifest/packaging';
+
+const UI_KIT_MIGRATION_GUIDE_URL =
+  'https://toolsplus.github.io/nx-forge/guides/migrating-ui-kit-projects';
 
 type Options = Pick<NormalizedOptions, 'root' | 'outputPath'> & {
   resourcePath: string;
@@ -97,6 +104,19 @@ function getVerifiedResourcePath(
 
   logger.info(`Detected resource '${resource.key}' as UI Kit dependency`);
 
+  if (hasManualBundlingConfiguration(resource)) {
+    verifyUiKitHtmlEntryPoint(resource, absoluteResourcePath);
+    return relativeResourcePath;
+  }
+
+  logger.warn(
+    [
+      `UI Kit resource '${resource.key}' has no manual bundling configuration, so the Forge CLI bundles its build output a second time.`,
+      `This is deprecated and stops working in the next major version of nx-forge.`,
+      `To migrate, make the build output meet the build contract and add 'bundler: ${MANUAL_BUNDLING_CONFIGURATION.bundler}' to the resource: ${UI_KIT_MIGRATION_GUIDE_URL}`,
+    ].join(' ')
+  );
+
   const acceptedUiKitEntryPoints = [
     'index.js',
     'index.jsx',
@@ -118,6 +138,28 @@ function getVerifiedResourcePath(
     }': Could not find entry point file in ${absoluteResourcePath}. Make sure the UI Kit build produces a files with one of these names: [${acceptedUiKitEntryPoints.join(
       ','
     )}]`
+  );
+}
+
+/**
+ * Fails if the build output of a UI Kit resource with the manual bundling
+ * configuration has no `index.html`, which the Forge CLI would only report at
+ * `forge deploy`. A resource with an `entry` map has one HTML file per entry
+ * key, and the Forge CLI validates those.
+ */
+function verifyUiKitHtmlEntryPoint(
+  resource: HostedResourcesSchema,
+  absoluteResourcePath: string
+): void {
+  if (
+    resource.entry !== undefined ||
+    existsSync(join(absoluteResourcePath, 'index.html'))
+  ) {
+    return;
+  }
+
+  throw new Error(
+    `Failed to patch resource with key '${resource.key}': The build output in ${absoluteResourcePath} has no index.html. A UI Kit resource with the manual bundling configuration must be built to an index.html that loads its scripts with relative paths. See ${UI_KIT_MIGRATION_GUIDE_URL}`
   );
 }
 

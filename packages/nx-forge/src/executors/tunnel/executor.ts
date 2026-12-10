@@ -6,14 +6,14 @@ import { BUNDLE_DIRECTORY } from '../../shared/forge-output-path';
 import { assertSupportedForgeCli } from '../../utils/forge/forge-cli-version';
 import { TunnelExecutorOptions } from './schema';
 import runTunnel, { waitForBundle } from './lib/run-tunnel';
-import { getCustomUiProjects } from './lib/extract-custom-ui-projects';
-import { startCustomUIs } from './lib/start-custom-uis';
+import { getUiProjects } from './lib/extract-ui-projects';
+import { startUIs } from './lib/start-uis';
 import { startIterating } from './lib/start-iterating';
 import { runTarget } from './lib/run-target';
 
 /**
- * Forge tunnel executor that serves dependent Custom UI projects on the tunnel
- * port configured in the manifest.yml.
+ * Forge tunnel executor that starts the dev servers of dependent UI projects on
+ * the tunnel ports configured in the manifest.yml.
  *
  * Additionally, this will start a build process for the Forge app in watch mode,
  * wait for the bundle, call the package executor once to copy Forge app assets
@@ -39,9 +39,9 @@ export default async function runTunnelExecutor(
     return { success: false };
   }
 
-  const customUIProjectConfigs = await getCustomUiProjects(context);
+  const uiProjectConfigs = await getUiProjects(context);
 
-  const customUIIters = await startCustomUIs(customUIProjectConfigs, context);
+  const uiIters = await startUIs(uiProjectConfigs, context);
 
   // Remove the bundle of an earlier build, so that the app is packaged from
   // the bundle that this build writes.
@@ -78,13 +78,13 @@ export default async function runTunnelExecutor(
   const stopTunnel = new AbortController();
   const forgeTunnelIter = promiseToIterator(
     runTunnel(
-      { ...options, customUIProjectConfigs, signal: stopTunnel.signal },
+      { ...options, uiProjectConfigs, signal: stopTunnel.signal },
       context
     )
   );
 
   const combined: AsyncGenerator<{ success: boolean; id?: string }> =
-    combineAsyncIterables(forgeAppBuildIter, ...customUIIters, forgeTunnelIter);
+    combineAsyncIterables(forgeAppBuildIter, ...uiIters, forgeTunnelIter);
 
   try {
     for await (const output of combined) {

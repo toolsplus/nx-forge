@@ -13,6 +13,8 @@ type CommandOptions = {
   cwd: string;
   silenceError?: boolean;
   env?: NodeJS.ProcessEnv;
+  /** Stops the command with SIGTERM once it has run this long. */
+  timeoutMs?: number;
 };
 
 const getCommandResult = (
@@ -97,6 +99,7 @@ export const runCommandAsync = (
         cwd: opts.cwd,
         env: getCommandEnv(opts.env),
         maxBuffer: 10 * 1024 * 1024,
+        timeout: opts.timeoutMs,
         windowsHide: true,
       },
       (err, stdout, stderr) => {

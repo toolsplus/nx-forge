@@ -28,7 +28,7 @@ const startTunnel = (signal?: AbortSignal) => {
       tunnelProcess as unknown as ReturnType<typeof spawnForgeCommand>
     );
   const result = runTunnel(
-    { ...options, customUIProjectConfigs: [], signal },
+    { ...options, uiProjectConfigs: [], signal },
     {} as ExecutorContext
   );
   return { tunnelProcess, result };
@@ -39,7 +39,7 @@ describe('runTunnel', () => {
     jest.clearAllMocks();
   });
 
-  it('should not start the Forge CLI if the executor stopped while it waited for the Custom UIs', async () => {
+  it('should not start the Forge CLI if the executor stopped while it waited for the UI dev servers', async () => {
     const stop = new AbortController();
     jest.mocked(waitUntilServerIsListening).mockImplementation(async () => {
       stop.abort();
@@ -48,7 +48,7 @@ describe('runTunnel', () => {
     const result = await runTunnel(
       {
         ...options,
-        customUIProjectConfigs: [{ projectName: 'my-ui', port: 3000 }],
+        uiProjectConfigs: [{ projectName: 'my-ui', port: 3000 }],
         signal: stop.signal,
       },
       {} as ExecutorContext

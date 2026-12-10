@@ -6,7 +6,7 @@ export interface DeleteAppResponse {
   errors?: [{ message: string }];
 }
 export const deleteApp =
-  (appId: string) =>
+  (appId: string, signal?: AbortSignal) =>
   (client: GraphQLClient): Promise<DeleteAppResponse> =>
     client
       .request<{ deleteApp: DeleteAppResponse }>({
@@ -25,6 +25,7 @@ export const deleteApp =
             appId,
           },
         },
+        signal,
       })
       .then((r) => r.deleteApp);
 

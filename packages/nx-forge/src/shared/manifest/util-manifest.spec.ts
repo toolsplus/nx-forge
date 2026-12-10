@@ -169,6 +169,21 @@ describe('util-manifest', () => {
     });
   });
 
+  it('should recognize a resource that no module references as UI Kit if it has the manual bundling configuration', () => {
+    const uiKitModalResource: HostedResourcesSchema = {
+      key: 'ui-kit-modal',
+      path: 'ui-kit-modal-proj-ref',
+      bundler: 'manual@2026',
+    };
+
+    expect(
+      resourceTypeByResourceDefinition({
+        ...manifest,
+        resources: [...(manifest.resources ?? []), uiKitModalResource],
+      })(uiKitModalResource)
+    ).toStrictEqual('ui-kit');
+  });
+
   describe('isResourceType', () => {
     it('should recognize UI resource types', () => {
       const acceptedResourceTypes: ResourceType[] = ['ui-kit', 'custom-ui'];
