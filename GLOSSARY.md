@@ -29,4 +29,8 @@ The `forge` command-line tool from `@forge/cli` that deploys, installs and tunne
 _Avoid_: Forge (for the CLI), the workspace Forge
 
 **Resource**:
-A Custom UI or UI Kit build output that the manifest references by project name and that is copied into the `resources` folder of the artifact directory.
+A Custom UI or UI Kit build output that the manifest references by project name and that is copied into the `resources` folder of the artifact directory. The Forge CLI ships it as it is, except a UI Kit resource without the manual bundling configuration, which it bundles again.
+
+**Manual bundling configuration**:
+The `bundler: manual@2026` setting on a UI Kit resource in the manifest, which makes the Forge CLI ship the resource's build output as it is. It is separate from the app packaging configuration of manual Forge packaging, which only covers functions.
+_Avoid_: UI Kit packaging, the bundler key

@@ -188,6 +188,10 @@ export default withMermaid(
                   link: 'upgrading-to-v10',
                 },
                 {
+                  text: 'Migrating UI Kit projects',
+                  link: 'migrating-ui-kit-projects',
+                },
+                {
                   text: 'Overriding plugin dependencies',
                   link: 'overriding-plugin-dependencies',
                 },

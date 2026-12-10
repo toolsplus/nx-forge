@@ -32,6 +32,7 @@ export default async function runExecutor(
       ? ['--developer-space-id', options.developerSpaceId]
       : []),
     ...(options.acceptTerms === true ? ['--accept-terms'] : []),
+    ...(options.interactive === false ? ['--non-interactive'] : []),
     ...(options.verbose === true ? ['--verbose'] : []),
     options.appName,
   ];

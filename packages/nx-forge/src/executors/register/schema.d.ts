@@ -4,6 +4,7 @@ export interface RegisterExecutorOptions {
   verbose: boolean;
   developerSpaceId: string;
   acceptTerms: boolean;
+  interactive: boolean;
 }
 
 export interface NormalizedOptions extends RegisterExecutorOptions {

@@ -36,6 +36,7 @@ describe('register executor', () => {
     verbose: false,
     developerSpaceId: '',
     acceptTerms: false,
+    interactive: true,
   };
 
   beforeEach(() => {
@@ -58,5 +59,21 @@ describe('register executor', () => {
       { cwd: resolve('/workspace', 'dist/apps/example') }
     );
     expect(patchManifestYmlMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('runs without input prompts when interactive is false', async () => {
+    await runExecutor(
+      {
+        ...defaultOptions,
+        acceptTerms: true,
+        interactive: false,
+      },
+      context
+    );
+
+    expect(runForgeCommandAsyncMock).toHaveBeenCalledWith(
+      ['register', '--accept-terms', '--non-interactive', 'Example app'],
+      { cwd: resolve('/workspace', 'dist/apps/example') }
+    );
   });
 });

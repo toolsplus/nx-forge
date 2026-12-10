@@ -17,7 +17,7 @@ catalog:
   '@commitlint/config-conventional': '^20.2.0'
   '@eslint/eslintrc': '^2.1.1'
   '@eslint/js': '^9.39.1'
-  '@forge/cli': '^15.1.0'
+  '@forge/cli': '^16.1.0'
   '@forge/manifest': '^13.9.0'
   '@semantic-release/exec': '^7.1.0'
   '@swc-node/register': '1.11.1'
