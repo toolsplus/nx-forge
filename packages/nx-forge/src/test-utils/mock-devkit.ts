@@ -5,7 +5,8 @@
  * like @nx/devkit/internal-testing-utils/mock-project-graph, which is not
  * included in the published @nx/devkit package. Without it, adding inference
  * plugins reads the real workspace graph. formatFiles is wrapped so that specs
- * can assert on it.
+ * can assert on it. detectPackageManager is wrapped so that specs can fix the
+ * package manager, which Nx otherwise detects from the process that runs them.
  */
 jest.mock('@nx/devkit', () => {
   const actual = jest.requireActual<typeof import('@nx/devkit')>('@nx/devkit');
@@ -15,6 +16,7 @@ jest.mock('@nx/devkit', () => {
       .fn()
       .mockResolvedValue({ nodes: {}, dependencies: {} }),
     formatFiles: jest.fn(actual.formatFiles),
+    detectPackageManager: jest.fn(actual.detectPackageManager),
   };
 });
 

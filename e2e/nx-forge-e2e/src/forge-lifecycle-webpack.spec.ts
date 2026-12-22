@@ -1,3 +1,3 @@
 import { describeForgeLifecycle } from './utils/forge-lifecycle';
 
-describeForgeLifecycle('webpack');
+describeForgeLifecycle('webpack', { layout: 'classic', packageManager: 'npm' });

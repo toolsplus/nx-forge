@@ -156,5 +156,8 @@ export const runForgeCommandAsync = (
 
   return runCommandAsync(`${pmc.exec} forge ${command}`, {
     ...opts,
+    // Corepack otherwise refuses to run this repository's package manager in a
+    // test workspace that uses another one.
+    env: { COREPACK_ENABLE_STRICT: '0', ...opts.env },
   });
 };

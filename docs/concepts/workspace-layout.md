@@ -37,9 +37,26 @@ my-nx-workspace/
 
 `/dist/` contains the build output. Look here if you would like to inspect the compiled code and what's being deployed.
 
+## Classic and TypeScript solution workspaces
+
+Nx links the projects of a workspace in one of two ways, and Nx Forge supports both. The app generator detects which one a workspace uses.
+
+In a **classic workspace**, a project is defined by its `project.json`, and projects import each other through TypeScript path aliases in `tsconfig.base.json`. The bundler resolves a library import to the library's source code. This is the layout above, which `create-nx-workspace --no-workspaces` creates. _Classic workspace_ is our name for it. The Nx documentation describes it as a workspace that uses TypeScript path aliases.
+
+In a **TypeScript solution workspace**, each project is a package of the package manager workspaces, linked through TypeScript project references. A project is defined by its `package.json`, with its Nx configuration in the `nx` section, and its project name is the package name, for example `@acme/my-forge-app`. This is the layout that `create-nx-workspace --preset=ts` creates and [the one Nx recommends for new workspaces](https://nx.dev/docs/kb/typescript-project-linking). It differs from a classic workspace in a few ways:
+
+- A Forge app depends on a workspace library by listing it in the `dependencies` of its `package.json`, for example `"@acme/shared-api-code": "workspace:*"` with pnpm.
+- An import of a library resolves through the library's package `exports`. They usually point to the library's build output, so the app's `build` target builds the libraries it depends on first. [`nx tunnel`](../reference/executors#tunnel) builds them too before it starts.
+- A resource `path` in the manifest names the resource project, by default with its package name, for example `@acme/custom-ui-a`, and [`package`](../reference/executors#package) copies its build output to `resources/@acme/custom-ui-a` in the artifact directory.
+- Each Forge app's artifact directory is the `dist` folder inside the project, instead of a folder in the workspace's `dist`.
+
+Both layouts build the same bundle: a single CommonJS file, whatever module system the TypeScript configuration sets. Don't add a `"type": "module"` field to the app's `package.json`. The generated Webpack configuration is a CommonJS file, and `nx tunnel` runs the bundle inside the project folder, where the field would make Node load it as an ES module.
+
+To move an existing workspace to this layout, refer to [Migrating to a TypeScript solution workspace](../guides/migrating-to-a-typescript-solution-workspace).
+
 ## Build output
 
-Each Forge app gets its own folder in `dist`, its _artifact directory_. After the `build` and `package` targets have run, it contains everything the Forge CLI deploys:
+Each Forge app gets its own build output folder, its _artifact directory_. In a classic workspace, it is a folder in the workspace's `dist`, for example `dist/apps/my-forge-app-1`. In a TypeScript solution workspace, it is the `dist` folder of the project, for example `apps/my-forge-app-1/dist`. After the `build` and `package` targets have run, it contains everything the Forge CLI deploys:
 
 ```
 dist/apps/my-forge-app-1/

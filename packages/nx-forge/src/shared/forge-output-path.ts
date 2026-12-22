@@ -6,8 +6,13 @@ import { joinPathFragments } from '@nx/devkit';
  *
  * @param projectRoot Root of the Forge app project, `.` for a root project.
  */
-export const getForgeOutputPath = (projectRoot: string): string =>
-  joinPathFragments('dist', projectRoot);
+export const getForgeOutputPath = (
+  projectRoot: string,
+  isUsingTsSolutionConfig: boolean
+): string =>
+  isUsingTsSolutionConfig
+    ? joinPathFragments(projectRoot, 'dist')
+    : joinPathFragments('dist', projectRoot);
 
 /**
  * Folder in the artifact directory that the build writes the bundle to.

@@ -98,9 +98,11 @@ A new app's `webpack.config.js` looks like this:
 
 ```js
 const { NxAppWebpackPlugin } = require('@nx/webpack/app-plugin');
+const { join } = require('path');
 
 module.exports = {
   output: {
+    path: join(__dirname, '../../dist/apps/my-app/functions'),
     // Forge loads function handlers from the exports of index.js, so the
     // bundle must assign the entry module's exports to `module.exports`.
     library: { type: 'commonjs2' },
@@ -111,7 +113,6 @@ module.exports = {
     new NxAppWebpackPlugin({
       target: 'node',
       compiler: 'tsc',
-      outputPath: '../../dist/apps/my-app/functions',
       main: './src/index.ts',
       outputFileName: 'index.js',
       tsConfig: './tsconfig.app.json',
@@ -128,6 +129,7 @@ module.exports = {
 
 The migration does not add these parts. Add them by hand:
 
+- **`output.path`.** Use it instead of the `outputPath` option of `NxAppWebpackPlugin`. Nx reads the build output to cache from `output.path`. Without it, a cached build does not restore the bundle, and `package` fails or packages an old bundle.
 - **`optimization.nodeEnv`.** The Forge runtime does not set `NODE_ENV`, and the Forge CLI's bundler used to set it to `production`. Without it, libraries that check `NODE_ENV` run their development code. Nx sets `NODE_ENV` for the build to match the build configuration: `production` by default, `development` with `--configuration=development`. `mode: 'production'` does not set it, because Nx sets the Webpack mode to `none` for Node apps.
 - **`sourceMap: true`.** It writes `index.js.map` next to the bundle.
 

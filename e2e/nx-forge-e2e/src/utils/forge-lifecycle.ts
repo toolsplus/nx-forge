@@ -21,7 +21,12 @@ import {
   runForgeCommandAsync,
   runNxCommandAsync,
 } from './async-commands';
-import { cleanupTestWorkspace, createTestWorkspace } from './test-workspace';
+import { getOutputDirectory, readProjectConfiguration } from './project';
+import {
+  cleanupTestWorkspace,
+  createTestWorkspace,
+  TestWorkspaceOptions,
+} from './test-workspace';
 import {
   addWebTrigger,
   invokeWebTrigger,
@@ -110,8 +115,11 @@ const expectCliCommand = ({
  * against Atlassian. Each bundler has its own spec file so that Jest runs them
  * in parallel.
  */
-export const describeForgeLifecycle = (bundler: 'webpack' | 'esbuild') =>
-  describe(`Forge lifecycle (${bundler})`, () => {
+export const describeForgeLifecycle = (
+  bundler: 'webpack' | 'esbuild',
+  workspace: TestWorkspaceOptions
+) =>
+  describe(`Forge lifecycle (${bundler}, ${workspace.layout}, ${workspace.packageManager})`, () => {
     // initialize before all tests
     let workspaceDirectory: string;
     let developerCredentials: Credentials;
@@ -121,7 +129,7 @@ export const describeForgeLifecycle = (bundler: 'webpack' | 'esbuild') =>
     let registeredApp: { appDirectory: string; appId: string } | undefined;
 
     beforeAll(async () => {
-      workspaceDirectory = createTestWorkspace();
+      workspaceDirectory = createTestWorkspace(workspace);
       developerCredentials = getCredentials();
       apiClient = createClient(developerCredentials);
       installationContext = getForgeInstallationContext();
@@ -169,16 +177,26 @@ export const describeForgeLifecycle = (bundler: 'webpack' | 'esbuild') =>
           directory: 'apps',
           options: `--bundler=${bundler}`,
         });
-        addWebTrigger(join(workspaceDirectory, 'apps', appName));
+        const projectRoot = `apps/${appName}`;
+        const { name: projectName } = readProjectConfiguration(
+          workspaceDirectory,
+          projectRoot
+        );
+        const artifactDirectory = join(
+          workspaceDirectory,
+          getOutputDirectory(workspace.layout, projectRoot)
+        );
+        addWebTrigger(join(workspaceDirectory, projectRoot));
         const uiKitProjectName = addUiKitResource({
           workspaceDirectory,
-          appName,
+          layout: workspace.layout,
+          appRoot: projectRoot,
           product: installationContext.product,
         });
 
         // Build
 
-        const buildCommand = `run ${appName}:build`;
+        const buildCommand = `run ${projectName}:build`;
         const nxBuildResult = await runNxCommandAsync(buildCommand, {
           cwd: workspaceDirectory,
           silenceError: true,
@@ -191,7 +209,7 @@ export const describeForgeLifecycle = (bundler: 'webpack' | 'esbuild') =>
 
         // Package
 
-        const packageCommand = `run ${appName}:package`;
+        const packageCommand = `run ${projectName}:package`;
         const nxPackageResult = await runNxCommandAsync(packageCommand, {
           cwd: workspaceDirectory,
           silenceError: true,
@@ -205,10 +223,7 @@ export const describeForgeLifecycle = (bundler: 'webpack' | 'esbuild') =>
         // The UI Kit resource with the manual bundling configuration is
         // packaged as its build output directory.
         const packagedManifest = load(
-          readFileSync(
-            join(workspaceDirectory, 'dist', 'apps', appName, 'manifest.yml'),
-            'utf8'
-          )
+          readFileSync(join(artifactDirectory, 'manifest.yml'), 'utf8')
         ) as { resources: Record<string, unknown>[] };
         expect(packagedManifest.resources).toContainEqual({
           key: UI_KIT_RESOURCE_KEY,
@@ -217,29 +232,22 @@ export const describeForgeLifecycle = (bundler: 'webpack' | 'esbuild') =>
         });
         expect(
           existsSync(
-            join(
-              workspaceDirectory,
-              'dist',
-              'apps',
-              appName,
-              'resources',
-              uiKitProjectName,
-              'index.html'
-            )
+            join(artifactDirectory, 'resources', uiKitProjectName, 'index.html')
           )
         ).toBe(true);
 
         // Register
 
         const unregisteredOutputManifestContent = readFileSync(
-          join(workspaceDirectory, 'dist', 'apps', appName, 'manifest.yml'),
+          join(artifactDirectory, 'manifest.yml'),
           'utf8'
         );
         expect(unregisteredOutputManifestContent).toContain(
           'ari:cloud:ecosystem::app/to-be-generated'
         );
 
-        const registerCommand = `run ${appName}:register --accept-terms --no-interactive --developer-space-id ${developerSpaceId}`;
+        // The scheduled cleanup finds leftover apps by this name.
+        const registerCommand = `run ${projectName}:register --appName=${appName} --accept-terms --no-interactive --developer-space-id ${developerSpaceId}`;
         const nxRegisterResult = await runNxCommandAsync(registerCommand, {
           cwd: workspaceDirectory,
           silenceError: true,
@@ -253,14 +261,14 @@ export const describeForgeLifecycle = (bundler: 'webpack' | 'esbuild') =>
         // registers the app. Read it before checking the command, so the
         // cleanup also removes the app if a later step of the command fails.
         const registeredOutputManifestContent = readFileSync(
-          join(workspaceDirectory, 'dist', 'apps', appName, 'manifest.yml'),
+          join(artifactDirectory, 'manifest.yml'),
           'utf8'
         );
         const [registeredAppId] =
           registeredOutputManifestContent.match(registeredAppIdRegex) ?? [];
         if (registeredAppId) {
           registeredApp = {
-            appDirectory: join(workspaceDirectory, 'dist', 'apps', appName),
+            appDirectory: artifactDirectory,
             appId: registeredAppId,
           };
         }
@@ -275,7 +283,7 @@ export const describeForgeLifecycle = (bundler: 'webpack' | 'esbuild') =>
         expect(registeredAppId).not.toEqual('');
 
         const projectManifestContent = readFileSync(
-          join(workspaceDirectory, 'apps', appName, 'manifest.yml'),
+          join(workspaceDirectory, projectRoot, 'manifest.yml'),
           'utf8'
         );
         expect(projectManifestContent).toContain(registeredAppId);
@@ -283,7 +291,7 @@ export const describeForgeLifecycle = (bundler: 'webpack' | 'esbuild') =>
         // Deploy
 
         // Run with `--no-verify` because the generated blank app template causes linting errors.
-        const deployCommand = `run ${appName}:deploy --no-verify --no-interactive`;
+        const deployCommand = `run ${projectName}:deploy --no-verify --no-interactive`;
         const nxDeployResult = await runNxCommandAsync(deployCommand, {
           cwd: workspaceDirectory,
           silenceError: true,
@@ -298,7 +306,7 @@ export const describeForgeLifecycle = (bundler: 'webpack' | 'esbuild') =>
 
         const installCommand = `install --product=${installationContext.product} --site=${installationContext.siteUrl} --environment ${installationContext.environment} --non-interactive`;
         const installResult = await runForgeCommandAsync(installCommand, {
-          cwd: join(workspaceDirectory, 'dist', 'apps', appName),
+          cwd: artifactDirectory,
           silenceError: true,
         });
         expectCliCommand({
@@ -314,7 +322,7 @@ export const describeForgeLifecycle = (bundler: 'webpack' | 'esbuild') =>
 
         const webTriggerCommand = `webtrigger create --functionKey ${WEB_TRIGGER_KEY} --product=${installationContext.product} --site=${installationContext.siteUrl} --environment ${installationContext.environment} --non-interactive`;
         const webTriggerResult = await runForgeCommandAsync(webTriggerCommand, {
-          cwd: join(workspaceDirectory, 'dist', 'apps', appName),
+          cwd: artifactDirectory,
           silenceError: true,
         });
         expectCliCommand({

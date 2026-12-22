@@ -7,7 +7,6 @@ export interface PackageExecutorSchema {
 
 export interface NormalizedOptions extends PackageExecutorSchema {
   root: string;
-  sourceRoot: string;
   projectRoot: string;
   resourcePath: string;
   outputPath: string;

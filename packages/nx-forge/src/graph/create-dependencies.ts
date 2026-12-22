@@ -3,6 +3,7 @@ import {
   CreateDependenciesContext,
   DependencyType,
   FileData,
+  joinPathFragments,
   logger,
   RawProjectGraphDependency,
 } from '@nx/devkit';
@@ -71,9 +72,12 @@ export const createDependencies: CreateDependencies = async (
 
   for (const projectName in context.filesToProcess.projectFileMap) {
     const changed = context.filesToProcess.projectFileMap[projectName];
-    for (const manifestFile of changed.filter((f) =>
-      f.file.endsWith('manifest.yml')
-    )) {
+    // A packaged manifest names resources by folder, not by project.
+    const manifestPath = joinPathFragments(
+      context.projects[projectName]?.root ?? '',
+      'manifest.yml'
+    );
+    for (const manifestFile of changed.filter((f) => f.file === manifestPath)) {
       logger.verbose(
         `[nx-forge] Processing ${projectName}:${manifestFile.file}`
       );

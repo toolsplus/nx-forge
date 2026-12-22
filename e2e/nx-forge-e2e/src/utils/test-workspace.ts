@@ -41,10 +41,23 @@ const runCommand = (command: string, cwd: string) => {
   });
 };
 
+export type WorkspaceLayout = 'classic' | 'ts-solution';
+
+export interface TestWorkspaceOptions {
+  layout: WorkspaceLayout;
+  packageManager: 'npm' | 'pnpm';
+}
+
+const LAYOUT_OPTIONS: Record<WorkspaceLayout, string> = {
+  classic: '--preset=apps --no-workspaces',
+  'ts-solution': '--preset=ts --workspaces',
+};
+
 const uniqueWorkspaceName = () =>
   `test-workspace-${Date.now()}-${Math.floor(Math.random() * 100000)}`;
 
 export const createTestWorkspace = (
+  { layout, packageManager }: TestWorkspaceOptions,
   workspaceName = uniqueWorkspaceName()
 ): string => {
   const workspaceDirectory = join(TEST_WORKSPACES_ROOT, workspaceName);
@@ -57,10 +70,9 @@ export const createTestWorkspace = (
     recursive: true,
   });
 
-  // nx-forge supports classic workspaces only, so do not depend on the
-  // create-nx-workspace default for package manager workspaces.
+  // The create-nx-workspace defaults differ when an AI agent runs the tests.
   runCommand(
-    `npx -y create-nx-workspace@${NX_VERSION} ${workspaceName} --preset=apps --no-workspaces --nxCloud=skip --skipGit --packageManager=npm --no-interactive`,
+    `npx -y create-nx-workspace@${NX_VERSION} ${workspaceName} ${LAYOUT_OPTIONS[layout]} --nxCloud=skip --skipGit --packageManager=${packageManager} --no-interactive`,
     TEST_WORKSPACES_ROOT
   );
 

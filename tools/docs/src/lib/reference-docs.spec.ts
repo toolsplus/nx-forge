@@ -80,7 +80,9 @@ describe('reference docs utilities', () => {
     expect(markdown).toContain('`--directory`');
     expect(markdown).toContain('`--dir`');
     expect(markdown).toContain('`string` **[required]**');
-    expect(markdown).toContain('Pattern: `^[a-zA-Z][^:]*$`');
+    expect(markdown).toContain(
+      'Pattern: `(?:^@[a-zA-Z0-9-*~][a-zA-Z0-9-*._~]*/[a-zA-Z0-9-~][a-zA-Z0-9-._~]*\\|^[a-zA-Z][^:]*)$`'
+    );
     expect(markdown).toContain(
       'Deprecated: Use --swcJest instead for faster compilation'
     );
@@ -137,7 +139,9 @@ describe('reference docs utilities', () => {
     expect(injectedGenerators).toContain(
       '| Option | Type | Description | Default |'
     );
-    expect(injectedGenerators).toContain('Pattern: `^[a-zA-Z][^:]*$`');
+    expect(injectedGenerators).toContain(
+      'Pattern: `(?:^@[a-zA-Z0-9-*~][a-zA-Z0-9-*._~]*/[a-zA-Z0-9-~][a-zA-Z0-9-._~]*\\|^[a-zA-Z][^:]*)$`'
+    );
     expect(injectedExecutors).toContain('`--developerSpaceId`');
     expect(injectedExecutors).toContain('Modules that the bundle may load');
   });

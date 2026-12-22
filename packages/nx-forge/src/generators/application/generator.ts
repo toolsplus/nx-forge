@@ -12,7 +12,14 @@ import {
   updateTsConfigsToJs,
 } from '@nx/devkit';
 import { initGenerator as jsInitGenerator } from '@nx/js';
-import { addLintingToProject, getTsConfigBaseOptions } from '@nx/js/internal';
+import {
+  addLintingToProject,
+  addProjectToTsSolutionWorkspace,
+  getTsConfigBaseOptions,
+  shouldConfigureTsSolutionSetup,
+  sortPackageJsonFields,
+  updateTsconfigFiles,
+} from '@nx/js/internal';
 import initGenerator from '../init/generator';
 import { ApplicationGeneratorOptions, NormalizedOptions } from './schema';
 import { addProject, addAppFiles, normalizeOptions } from './lib';
@@ -20,6 +27,10 @@ import { addProjectDependencies } from './lib/add-project-dependencies';
 import { logShowProjectCommand } from '@nx/devkit/internal';
 
 function updateTsConfigOptions(tree: Tree, options: NormalizedOptions) {
+  if (options.isUsingTsSolutionConfig) {
+    return;
+  }
+
   updateJson(tree, `${options.appProjectRoot}/tsconfig.json`, (json) => {
     if (options.rootProject) {
       return {
@@ -74,6 +85,7 @@ export async function applicationGenerator(
     ...rawOptions,
     tsConfigName: options.rootProject ? 'tsconfig.json' : 'tsconfig.base.json',
     skipFormat: true,
+    addTsPlugin: shouldConfigureTsSolutionSetup(tree),
   });
   tasks.push(jsInitTask);
 
@@ -98,6 +110,10 @@ export async function applicationGenerator(
 
   addAppFiles(tree, options);
   addProject(tree, options);
+
+  if (options.isUsingTsSolutionConfig) {
+    await addProjectToTsSolutionWorkspace(tree, options.appProjectRoot);
+  }
 
   updateTsConfigOptions(tree, options);
 
@@ -154,6 +170,30 @@ export async function applicationGenerator(
   if (options.js) {
     updateTsConfigsToJs(tree, { projectRoot: options.appProjectRoot });
   }
+
+  if (options.isUsingTsSolutionConfig) {
+    updateTsconfigFiles(
+      tree,
+      options.appProjectRoot,
+      'tsconfig.app.json',
+      {
+        module: 'nodenext',
+        moduleResolution: 'nodenext',
+        // tsconfig.app.json extends the base, not the tsconfig.json that has it.
+        ...(options.js && { allowJs: true }),
+        // TypeScript rejects these base options without `declaration`.
+        ...(options.bundler === 'esbuild' && {
+          declarationMap: false,
+          emitDeclarationOnly: false,
+        }),
+      },
+      options.linter === 'eslint'
+        ? ['eslint.config.js', 'eslint.config.cjs', 'eslint.config.mjs']
+        : undefined
+    );
+  }
+
+  sortPackageJsonFields(tree, options.appProjectRoot);
 
   if (!options.skipFormat) {
     await formatFiles(tree);

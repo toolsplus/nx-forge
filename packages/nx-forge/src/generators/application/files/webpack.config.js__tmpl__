@@ -1,7 +1,9 @@
 const { NxAppWebpackPlugin } = require('@nx/webpack/app-plugin');
+const { join } = require('path');
 
 module.exports = {
   output: {
+    path: join(__dirname, '<%= webpackPluginOptions.outputPath %>'),
     // Forge loads function handlers from the exports of index.js, so the
     // bundle must assign the entry module's exports to `module.exports`.
     library: { type: 'commonjs2' },
@@ -15,7 +17,6 @@ module.exports = {
     new NxAppWebpackPlugin({
       target: 'node',
       compiler: 'tsc',
-      outputPath: '<%= offset %><%= webpackPluginOptions.outputPath %>',
       main: '<%= webpackPluginOptions.main %>',
       outputFileName: 'index.js',
       tsConfig: '<%= webpackPluginOptions.tsConfig %>',

@@ -14,13 +14,11 @@ import { BUNDLE_DIRECTORY } from '../../shared/forge-output-path';
 export function normalizeOptions(
   options: PackageExecutorSchema,
   root: string,
-  sourceRoot: string,
   projectRoot: string
 ): NormalizedOptions {
   return {
     ...options,
     root,
-    sourceRoot,
     projectRoot,
     resourcePath: options.resourcePath ?? 'resources',
     resourceOutputPathMap: options.resourceOutputPathMap ?? {},
@@ -36,18 +34,13 @@ export default async function runExecutor(
     throw new Error('No project name provided in executor context.');
   }
 
-  const { root, sourceRoot } =
-    context.projectsConfigurations.projects[context.projectName];
-
-  if (!sourceRoot) {
-    throw new Error(`${context.projectName} does not have a sourceRoot.`);
-  }
+  const { root } = context.projectsConfigurations.projects[context.projectName];
 
   if (!root) {
     throw new Error(`${context.projectName} does not have a root.`);
   }
 
-  const options = normalizeOptions(rawOptions, context.root, sourceRoot, root);
+  const options = normalizeOptions(rawOptions, context.root, root);
 
   const manifestPath = joinPathFragments(root, 'manifest.yml');
   verifyAppPackagingConfiguration(

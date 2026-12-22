@@ -199,6 +199,10 @@ export default withMermaid(
                   text: 'Migrating to inferred tasks',
                   link: 'migrating-to-inferred-tasks',
                 },
+                {
+                  text: 'Migrating to a TypeScript solution workspace',
+                  link: 'migrating-to-a-typescript-solution-workspace',
+                },
               ],
             },
             {

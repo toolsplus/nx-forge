@@ -9,7 +9,6 @@ export interface RegisterExecutorOptions {
 
 export interface NormalizedOptions extends RegisterExecutorOptions {
   root: string;
-  sourceRoot: string;
   projectRoot: string;
   outputPath: string;
 }
