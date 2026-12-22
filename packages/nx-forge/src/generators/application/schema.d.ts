@@ -13,11 +13,13 @@ export interface ApplicationGeneratorOptions {
   js?: boolean;
   enableTypedLinting?: boolean;
   rootProject?: boolean;
+  useProjectJson?: boolean;
 }
 
 export interface NormalizedOptions extends ApplicationGeneratorOptions {
   name: string;
   appProjectRoot: string;
+  importPath: string;
   /** Workspace-relative directory that the Forge app is packaged into. */
   outputPath: string;
   bundler: 'esbuild' | 'webpack';
@@ -25,4 +27,6 @@ export interface NormalizedOptions extends ApplicationGeneratorOptions {
   unitTestRunner: 'jest' | 'vitest' | 'none';
   rootProject: boolean;
   parsedTags: string[];
+  isUsingTsSolutionConfig: boolean;
+  useProjectJson: boolean;
 }

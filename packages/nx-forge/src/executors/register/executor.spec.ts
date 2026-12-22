@@ -24,7 +24,6 @@ describe('register executor', () => {
       projects: {
         example: {
           root: 'apps/example',
-          sourceRoot: 'apps/example/src',
         },
       },
     },

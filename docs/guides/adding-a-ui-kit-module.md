@@ -133,7 +133,7 @@ modules:
       handler: index.handler
 resources:
   - key: global-page
-    path: <ui-kit-app-name>
+    path: '<ui-kit-app-name>'
     bundler: manual@2026
     tunnel:
       port: 4200
@@ -148,7 +148,7 @@ app:
 
 :::
 
-- `path` must reference the UI Kit project name from the previous step. The [`package`](../reference/executors#package) task copies the project's build output into the artifact directory and replaces the project name with the path of that copy. Refer to [the project graph concept documentation](../concepts/project-graph) for further details.
+- `path` must reference the UI Kit project name from the previous step. In a TypeScript solution workspace, it is the package name of the UI Kit project, which starts with `@`, so keep the quotes. The [`package`](../reference/executors#package) task copies the project's build output into the artifact directory and replaces the project name with the path of that copy. Refer to [the project graph concept documentation](../concepts/project-graph) for further details.
 - `bundler: manual@2026` is the manual bundling configuration. It makes the Forge CLI ship the build output as it is. It is separate from `app.package`, which only covers functions.
 - `tunnel.port` is the port of the project's dev server. [`nx tunnel`](../reference/executors#tunnel) starts the project's `serve` target on it, and `forge tunnel` forwards to it. Without a tunnel port, `forge tunnel` serves the packaged build output as static files, and changes only show after you build and package the app again.
 

@@ -17,6 +17,10 @@ export default async () => {
     verbose: false,
   });
 
+  // pnpm prefers versions that are at least a day old, so it would install the
+  // cached plugin of an earlier run.
+  process.env.pnpm_config_minimum_release_age = '0';
+
   await releaseVersion({
     specifier: '0.0.0-e2e',
     stageChanges: false,

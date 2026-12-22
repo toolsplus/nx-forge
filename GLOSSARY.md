@@ -13,7 +13,7 @@ The `manifest.yml` in the Forge app's project root, which is committed and edite
 _Avoid_: project manifest
 
 **Artifact directory**:
-The workspace-relative directory that a Forge app is packaged into and that `forge` commands run in, `dist/<project root>` by default.
+The workspace-relative directory that a Forge app is packaged into and that `forge` commands run in: `dist/<project root>` in a classic workspace and `<project root>/dist` in a TypeScript solution workspace.
 _Avoid_: output directory, output path, dist folder
 
 **Bundle**:
@@ -34,3 +34,11 @@ A Custom UI or UI Kit build output that the manifest references by project name 
 **Manual bundling configuration**:
 The `bundler: manual@2026` setting on a UI Kit resource in the manifest, which makes the Forge CLI ship the resource's build output as it is. It is separate from the app packaging configuration of manual Forge packaging, which only covers functions.
 _Avoid_: UI Kit packaging, the bundler key
+
+**Classic workspace**:
+An Nx workspace whose projects are defined by `project.json` and import each other through TypeScript path aliases in `tsconfig.base.json`. Nx has no name for it, so messages of the plugin say "a workspace that uses TypeScript path aliases".
+_Avoid_: integrated workspace, legacy workspace
+
+**TypeScript solution workspace**:
+An Nx workspace whose projects are packages of the package manager workspaces, defined by `package.json` and linked through TypeScript project references.
+_Avoid_: TS solution setup, package-based workspace

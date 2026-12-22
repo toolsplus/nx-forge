@@ -1,5 +1,5 @@
 import type { Tree } from '@nx/devkit';
-import { join } from 'node:path';
+import { join, posix } from 'node:path';
 import {
   generateFiles,
   joinPathFragments,
@@ -25,7 +25,10 @@ export function addAppFiles(tree: Tree, options: NormalizedOptions): void {
       options.appProjectRoot
     ),
     webpackPluginOptions: {
-      outputPath: joinPathFragments(options.outputPath, BUNDLE_DIRECTORY),
+      outputPath: posix.relative(
+        options.appProjectRoot,
+        joinPathFragments(options.outputPath, BUNDLE_DIRECTORY)
+      ),
       main: './src/index' + (options.js ? '.js' : '.ts'),
       tsConfig: './tsconfig.app.json',
       assets: ['./src/assets'],

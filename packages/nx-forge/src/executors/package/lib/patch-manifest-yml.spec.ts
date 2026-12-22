@@ -88,6 +88,20 @@ describe('patchManifestYml', () => {
     ]);
   });
 
+  it('should point a resource named after a scoped package at its build output', async () => {
+    writeFileSync(
+      join(root, outputPath, 'manifest.yml'),
+      manifest().replace('path: custom-ui-app', "path: '@acme/custom-ui'")
+    );
+    writeArtifactFile('resources/@acme/custom-ui/index.html');
+    writeArtifactFile('resources/ui-kit-app/main.js');
+
+    expect(await patchedResources()).toContainEqual({
+      key: 'custom-ui',
+      path: 'resources/@acme/custom-ui',
+    });
+  });
+
   it('should fail if the UI Kit build output has no entry file', async () => {
     writeArtifactFile('resources/ui-kit-app/app.js');
 

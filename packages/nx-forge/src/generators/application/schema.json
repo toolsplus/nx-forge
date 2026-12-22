@@ -17,7 +17,7 @@
     "name": {
       "type": "string",
       "description": "Name of the application.",
-      "pattern": "^[a-zA-Z][^:]*$",
+      "pattern": "(?:^@[a-zA-Z0-9-*~][a-zA-Z0-9-*._~]*/[a-zA-Z0-9-~][a-zA-Z0-9-._~]*|^[a-zA-Z][^:]*)$",
       "x-priority": "important"
     },
     "skipFormat": {
@@ -62,8 +62,7 @@
     },
     "swcJest": {
       "type": "boolean",
-      "description": "Use `@swc/jest` instead `ts-jest` for faster test compilation.",
-      "default": false
+      "description": "Use `@swc/jest` instead `ts-jest` for faster test compilation."
     },
     "babelJest": {
       "type": "boolean",
@@ -87,6 +86,10 @@
       "default": false,
       "hidden": true,
       "x-priority": "internal"
+    },
+    "useProjectJson": {
+      "type": "boolean",
+      "description": "Use a `project.json` configuration file instead of inlining the Nx configuration in the `package.json` file. A workspace that uses TypeScript path aliases always uses `project.json`."
     }
   },
   "additionalProperties": false,

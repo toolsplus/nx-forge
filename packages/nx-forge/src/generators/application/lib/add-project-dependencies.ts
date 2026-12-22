@@ -1,10 +1,12 @@
 import {
   addDependenciesToPackageJson,
+  detectPackageManager,
   GeneratorCallback,
   logger,
   NX_VERSION,
   Tree,
 } from '@nx/devkit';
+import { acknowledgeBuildScripts } from '@nx/devkit/internal';
 import {
   esbuildVersion,
   tsLibVersion,
@@ -46,6 +48,14 @@ export async function addProjectDependencies(
       esbuild: esbuildVersion,
     },
   } as const;
+
+  if (options.bundler === 'esbuild') {
+    // esbuild's install script only validates the prebuilt binary that ships as
+    // an optional dependency.
+    acknowledgeBuildScripts(tree, detectPackageManager(tree.root), {
+      esbuild: false,
+    });
+  }
 
   const latestForgeApiVersion = await getLatestPackageVersion('@forge/api');
   const latestForgeResolverVersion = await getLatestPackageVersion(

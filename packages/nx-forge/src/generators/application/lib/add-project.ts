@@ -4,9 +4,11 @@ import {
   ProjectConfiguration,
   TargetConfiguration,
   Tree,
+  writeJson,
 } from '@nx/devkit';
 import { NormalizedOptions } from '../schema';
-import { addBuildTargetDefaults } from '@nx/devkit/internal';
+import { addBuildTargetDefaults, type PackageJson } from '@nx/devkit/internal';
+import { TS_SOLUTION_SETUP_TSCONFIG_INPUT } from '@nx/js/internal';
 import { BUNDLE_DIRECTORY } from '../../../shared/forge-output-path';
 
 function getEsBuildConfig(
@@ -34,6 +36,8 @@ function getEsBuildConfig(
       tsConfig: joinPathFragments(options.appProjectRoot, 'tsconfig.app.json'),
       assets: [joinPathFragments(project.sourceRoot ?? '', 'assets')],
       generatePackageJson: false,
+      // Declarations from the build would make `typecheck` skip emitting its own.
+      ...(options.isUsingTsSolutionConfig && { declaration: false }),
       esbuildOptions: {
         sourcemap: true,
         // Generate CJS files as .js so imports can be './foo' rather than './foo.cjs'.
@@ -64,7 +68,11 @@ export function addProject(tree: Tree, options: NormalizedOptions) {
   };
 
   if (options.bundler === 'esbuild') {
-    addBuildTargetDefaults(tree, '@nx/esbuild:esbuild', 'build');
+    addBuildTargetDefaults(tree, '@nx/esbuild:esbuild', 'build', [
+      TS_SOLUTION_SETUP_TSCONFIG_INPUT,
+      // The bundle contains the build output of workspace libraries.
+      { dependentTasksOutputFiles: '**/*', transitive: true },
+    ]);
   }
 
   const targets: ProjectConfiguration['targets'] =
@@ -72,5 +80,28 @@ export function addProject(tree: Tree, options: NormalizedOptions) {
       ? { build: getEsBuildConfig(project, options) }
       : {};
 
-  addProjectConfiguration(tree, options.name, { ...project, targets });
+  const packageJson: PackageJson = {
+    name: options.importPath,
+    version: '0.0.1',
+    private: true,
+    dependencies: {},
+  };
+
+  if (!options.useProjectJson) {
+    packageJson.nx = {
+      name: options.name !== options.importPath ? options.name : undefined,
+      targets,
+      tags: project.tags?.length ? project.tags : undefined,
+    };
+  } else {
+    addProjectConfiguration(tree, options.name, { ...project, targets });
+  }
+
+  if (options.isUsingTsSolutionConfig) {
+    writeJson(
+      tree,
+      joinPathFragments(options.appProjectRoot, 'package.json'),
+      packageJson
+    );
+  }
 }

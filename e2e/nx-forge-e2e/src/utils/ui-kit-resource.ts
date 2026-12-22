@@ -2,6 +2,8 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { dump, load } from 'js-yaml';
 import type { ForgeInstallationContext } from './config';
+import { getOutputDirectory, readProjectConfiguration } from './project';
+import type { WorkspaceLayout } from './test-workspace';
 
 export const UI_KIT_RESOURCE_KEY = 'ui-kit';
 
@@ -40,44 +42,55 @@ const writeFile = (path: string, content: string) => {
  * The resource project's build copies prebuilt output that meets the UI Kit
  * build contract, so the test does not depend on a React app generator.
  *
- * @param workspaceDirectory Absolute path of the test workspace
- * @param appName Name of the Forge app project in the `apps` directory
- * @param product Product the app is installed in
  * @returns Name of the UI Kit resource project
  */
 export const addUiKitResource = ({
   workspaceDirectory,
-  appName,
+  layout,
+  appRoot,
   product,
 }: {
   workspaceDirectory: string;
-  appName: string;
+  layout: WorkspaceLayout;
+  appRoot: string;
   product: ForgeInstallationContext['product'];
 }): string => {
-  const resourceProjectName = `${appName}-ui-kit`;
-  const resourceProjectRoot = `apps/${resourceProjectName}`;
-  const resourceOutputPath = `dist/apps/${resourceProjectName}`;
-
-  writeFile(
-    join(workspaceDirectory, resourceProjectRoot, 'project.json'),
-    JSON.stringify(
-      {
-        name: resourceProjectName,
-        root: resourceProjectRoot,
-        projectType: 'application',
-        targets: {
-          build: {
-            executor: 'nx:run-commands',
-            outputs: [`{workspaceRoot}/${resourceOutputPath}`],
-            options: {
-              command: `node -e "require('fs').cpSync('${resourceProjectRoot}/src', '${resourceOutputPath}', { recursive: true })"`,
-            },
-          },
+  const resourceProjectName = `${
+    readProjectConfiguration(workspaceDirectory, appRoot).name
+  }-ui-kit`;
+  const resourceProjectRoot = `${appRoot}-ui-kit`;
+  const resourceOutputPath = getOutputDirectory(layout, resourceProjectRoot);
+  const projectConfiguration = {
+    projectType: 'application',
+    targets: {
+      build: {
+        executor: 'nx:run-commands',
+        outputs: [`{workspaceRoot}/${resourceOutputPath}`],
+        options: {
+          command: `node -e "require('fs').cpSync('${resourceProjectRoot}/src', '${resourceOutputPath}', { recursive: true })"`,
         },
       },
-      null,
-      2
-    )
+    },
+  };
+  const [projectFile, projectDefinition] =
+    layout === 'ts-solution'
+      ? [
+          'package.json',
+          {
+            name: resourceProjectName,
+            version: '0.0.1',
+            private: true,
+            nx: projectConfiguration,
+          },
+        ]
+      : [
+          'project.json',
+          { name: resourceProjectName, ...projectConfiguration },
+        ];
+
+  writeFile(
+    join(workspaceDirectory, resourceProjectRoot, projectFile),
+    JSON.stringify(projectDefinition, null, 2)
   );
   writeFile(
     join(workspaceDirectory, resourceProjectRoot, 'src', 'index.html'),
@@ -97,12 +110,7 @@ export const addUiKitResource = ({
     `console.log('nx-forge e2e UI Kit resource');\n`
   );
 
-  const manifestPath = join(
-    workspaceDirectory,
-    'apps',
-    appName,
-    'manifest.yml'
-  );
+  const manifestPath = join(workspaceDirectory, appRoot, 'manifest.yml');
   const manifest = load(readFileSync(manifestPath, 'utf8')) as Manifest;
   const modules = manifest.modules ?? {};
   const [moduleType, moduleProperties] = uiKitModules[product];

@@ -137,6 +137,16 @@ Inside a workspace, `forge tunnel` can load a module that is missing from the bu
 
 _Mirrors the [tunnel command](https://developer.atlassian.com/platform/forge/cli-reference/tunnel/) of the Forge CLI._
 
+### Workspace libraries
+
+In a [TypeScript solution workspace](../concepts/workspace-layout#classic-and-typescript-solution-workspaces), the app bundles workspace libraries from their build output, so `nx tunnel` builds them before it starts. To rebuild them when they change, run the `watch-deps` target of the app next to the tunnel:
+
+```shell
+nx watch-deps <nx-forge-app-name>
+```
+
+The watch build of the tunnel then bundles the new library output. In a classic workspace, the watch build bundles libraries from their source, so the tunnel picks up their changes without `watch-deps`.
+
 ### Options
 
 <!-- nx-forge:options executor=tunnel -->

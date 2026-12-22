@@ -7,6 +7,8 @@ import {
   readNxJson,
   readProjectConfiguration,
   Tree,
+  updateJson,
+  writeJson,
 } from '@nx/devkit';
 
 import { load } from 'js-yaml';
@@ -216,7 +218,7 @@ describe('application generator', () => {
       );
       expect(webpackConfig).toContain('new NxAppWebpackPlugin({');
       expect(webpackConfig).toContain(
-        `outputPath: '../dist/my-forge-app/functions'`
+        `path: join(__dirname, '../dist/my-forge-app/functions')`
       );
       expect(webpackConfig).toContain(`main: './src/index.ts'`);
       expect(webpackConfig).toContain(`library: { type: 'commonjs2' }`);
@@ -480,6 +482,32 @@ describe('application generator', () => {
         })
       );
     });
+
+    it('should acknowledge the esbuild install script for pnpm', async () => {
+      jest.mocked(devkit.detectPackageManager).mockReturnValue('pnpm');
+      try {
+        devkit.updateJson(tree, 'package.json', (json) => ({
+          ...json,
+          packageManager: 'pnpm@11.0.0',
+        }));
+        tree.write('pnpm-workspace.yaml', 'packages: []\n');
+
+        await applicationGenerator(tree, {
+          directory: 'my-forge-app',
+          bundler: 'esbuild',
+        });
+
+        expect(
+          load(tree.read('pnpm-workspace.yaml', 'utf-8') ?? '')
+        ).toMatchObject({ allowBuilds: { esbuild: false } });
+      } finally {
+        jest
+          .mocked(devkit.detectPackageManager)
+          .mockImplementation(
+            jest.requireActual('@nx/devkit').detectPackageManager
+          );
+      }
+    });
   });
 
   describe('--unit-test-runner none', () => {
@@ -583,7 +611,7 @@ describe('application generator', () => {
       });
 
       expect(tree.read('webpack.config.js', 'utf-8')).toContain(
-        `outputPath: './dist/functions'`
+        `path: join(__dirname, 'dist/functions')`
       );
     });
 
@@ -599,6 +627,31 @@ describe('application generator', () => {
         readProjectConfiguration(tree, 'my-forge-app').targets?.build?.options
           ?.outputPath
       ).toEqual('dist/functions');
+    });
+
+    it('should use a single root tsconfig.json with --directory=.', async () => {
+      tree.delete('tsconfig.base.json');
+
+      await applicationGenerator(tree, {
+        directory: '.',
+        name: 'my-forge-app',
+      });
+
+      expect(tree.exists('tsconfig.json')).toBe(true);
+      expect(tree.exists('tsconfig.base.json')).toBe(false);
+    });
+  });
+
+  describe('--useProjectJson', () => {
+    it('should reject --useProjectJson=false in a classic workspace', async () => {
+      await expect(
+        applicationGenerator(tree, {
+          directory: 'my-forge-app',
+          useProjectJson: false,
+        })
+      ).rejects.toThrow(
+        'Remove the option --useProjectJson=false to define it in project.json.'
+      );
     });
   });
 
@@ -706,6 +759,218 @@ describe('application generator', () => {
       });
 
       expect(devkit.formatFiles).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('TypeScript solution workspace', () => {
+    beforeEach(() => {
+      jest.mocked(devkit.detectPackageManager).mockReturnValue('npm');
+      updateJson(tree, 'package.json', (json) => {
+        json.workspaces = ['packages/*'];
+        return json;
+      });
+      writeJson(tree, 'tsconfig.base.json', {
+        compilerOptions: {
+          composite: true,
+          declaration: true,
+          module: 'nodenext',
+          moduleResolution: 'nodenext',
+        },
+      });
+      writeJson(tree, 'tsconfig.json', {
+        extends: './tsconfig.base.json',
+        files: [],
+        references: [],
+      });
+    });
+
+    afterEach(() => {
+      jest
+        .mocked(devkit.detectPackageManager)
+        .mockImplementation(
+          jest.requireActual('@nx/devkit').detectPackageManager
+        );
+    });
+
+    it('should define the project in package.json with the package name as project name', async () => {
+      await applicationGenerator(tree, {
+        directory: 'apps/my-forge-app',
+        bundler: 'webpack',
+      });
+
+      expect(tree.exists('apps/my-forge-app/project.json')).toBe(false);
+      const packageJson = readJson(tree, 'apps/my-forge-app/package.json');
+      expect(packageJson).toMatchInlineSnapshot(`
+        {
+          "dependencies": {},
+          "name": "@proj/my-forge-app",
+          "nx": {
+            "targets": {
+              "test": {
+                "options": {
+                  "passWithNoTests": true,
+                },
+              },
+            },
+          },
+          "private": true,
+          "version": "0.0.1",
+        }
+      `);
+      expect(getProjects(tree).has('@proj/my-forge-app')).toBe(true);
+    });
+
+    it('should name the project after --name', async () => {
+      await applicationGenerator(tree, {
+        directory: 'apps/my-forge-app',
+        name: 'my-forge-app',
+      });
+
+      const packageJson = readJson(tree, 'apps/my-forge-app/package.json');
+      expect(packageJson.name).toBe('@proj/my-forge-app');
+      expect(packageJson.nx.name).toBe('my-forge-app');
+      expect(getProjects(tree).has('my-forge-app')).toBe(true);
+    });
+
+    it('should name the package after a scoped --name', async () => {
+      await applicationGenerator(tree, {
+        directory: 'apps/my-forge-app',
+        name: '@acme/my-forge-app',
+      });
+
+      const packageJson = readJson(tree, 'apps/my-forge-app/package.json');
+      expect(packageJson.name).toBe('@acme/my-forge-app');
+      expect(packageJson.nx.name).toBeUndefined();
+      expect(getProjects(tree).has('@acme/my-forge-app')).toBe(true);
+    });
+
+    it('should define the project in project.json with --useProjectJson', async () => {
+      await applicationGenerator(tree, {
+        directory: 'apps/my-forge-app',
+        useProjectJson: true,
+      });
+
+      expect(readProjectConfiguration(tree, '@proj/my-forge-app').root).toBe(
+        'apps/my-forge-app'
+      );
+      expect(readJson(tree, 'apps/my-forge-app/package.json')).toEqual({
+        name: '@proj/my-forge-app',
+        version: '0.0.1',
+        private: true,
+        dependencies: {},
+      });
+    });
+
+    it('should add the app to the workspaces and the root project references', async () => {
+      await applicationGenerator(tree, { directory: 'apps/my-forge-app' });
+
+      expect(readJson(tree, 'package.json').workspaces).toEqual([
+        'packages/*',
+        'apps/*',
+      ]);
+      expect(readJson(tree, 'tsconfig.json').references).toEqual([
+        { path: './apps/my-forge-app' },
+      ]);
+    });
+
+    it('should inherit nodenext module resolution from tsconfig.base.json', async () => {
+      await applicationGenerator(tree, {
+        directory: 'apps/my-forge-app',
+        unitTestRunner: 'none',
+      });
+
+      expect(readJson(tree, 'apps/my-forge-app/tsconfig.json')).toEqual({
+        extends: '../../tsconfig.base.json',
+        files: [],
+        include: [],
+        references: [{ path: './tsconfig.app.json' }],
+      });
+      expect(readJson(tree, 'apps/my-forge-app/tsconfig.app.json'))
+        .toMatchInlineSnapshot(`
+        {
+          "compilerOptions": {
+            "outDir": "dist",
+            "rootDir": "src",
+            "sourceMap": true,
+            "tsBuildInfoFile": "dist/tsconfig.app.tsbuildinfo",
+            "types": [
+              "node",
+            ],
+          },
+          "exclude": [
+            "eslint.config.js",
+            "eslint.config.cjs",
+            "eslint.config.mjs",
+          ],
+          "extends": "../../tsconfig.base.json",
+          "include": [
+            "src/**/*.ts",
+          ],
+        }
+      `);
+    });
+
+    it('should build the webpack bundle into <project root>/dist', async () => {
+      await applicationGenerator(tree, {
+        directory: 'apps/my-forge-app',
+        bundler: 'webpack',
+      });
+
+      expect(
+        tree.read('apps/my-forge-app/webpack.config.js', 'utf-8')
+      ).toContain(`path: join(__dirname, 'dist/functions')`);
+    });
+
+    it('should build the esbuild bundle into <project root>/dist', async () => {
+      await applicationGenerator(tree, {
+        directory: 'apps/my-forge-app',
+        bundler: 'esbuild',
+      });
+
+      const build = readJson(tree, 'apps/my-forge-app/package.json').nx.targets
+        .build;
+      expect(build.options).toMatchObject({
+        outputPath: 'apps/my-forge-app/dist/functions',
+        main: 'apps/my-forge-app/src/index.ts',
+        tsConfig: 'apps/my-forge-app/tsconfig.app.json',
+        format: ['cjs'],
+        generatePackageJson: false,
+        declaration: false,
+      });
+      expect(
+        readJson(tree, 'apps/my-forge-app/tsconfig.app.json').compilerOptions
+      ).toMatchObject({ declarationMap: false, emitDeclarationOnly: false });
+      expect(readNxJson(tree).targetDefaults?.['@nx/esbuild:esbuild']).toEqual(
+        expect.objectContaining({
+          dependsOn: ['^build'],
+          inputs: expect.arrayContaining([
+            { dependentTasksOutputFiles: '**/*', transitive: true },
+          ]),
+        })
+      );
+    });
+
+    it('should refuse to generate the app at the workspace root', async () => {
+      await expect(
+        applicationGenerator(tree, { directory: '.', name: 'my-forge-app' })
+      ).rejects.toThrow(
+        'A Forge app cannot be generated at the root of a TypeScript solution workspace.'
+      );
+    });
+
+    it('should set up the TypeScript solution workspace when the workspace has no TypeScript configuration', async () => {
+      tree.delete('tsconfig.base.json');
+      tree.delete('tsconfig.json');
+
+      await applicationGenerator(tree, { directory: 'apps/my-forge-app' });
+
+      expect(readJson(tree, 'tsconfig.json').references).toEqual([
+        { path: './apps/my-forge-app' },
+      ]);
+      expect(tree.exists('apps/my-forge-app/project.json')).toBe(false);
+      expect(readJson(tree, 'apps/my-forge-app/package.json').name).toBe(
+        '@proj/my-forge-app'
+      );
     });
   });
 });

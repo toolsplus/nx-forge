@@ -13,10 +13,10 @@ const nxVersion = 24
 The following setup procedure assumes you are somewhat [familiar with Nx](https://nx.dev/getting-started/why-nx) and have an existing Nx {{nxVersion}} workspace. If you do not, make sure to create one using
 
 ```shell-vue
-npx create-nx-workspace@{{nxVersion}} <workspace-name> --preset=apps --no-workspaces
+npx create-nx-workspace@{{nxVersion}} <workspace-name> --preset=ts
 ```
 
-`--no-workspaces` creates a classic workspace, where projects are linked through TypeScript path aliases. Nx Forge does not support package manager workspaces yet.
+This creates a TypeScript solution workspace, where projects are linked through package manager workspaces and TypeScript project references. Nx Forge also supports classic workspaces, where projects are linked through TypeScript path aliases. To create one, use `--preset=apps --no-workspaces` instead. See [the workspace layout](../concepts/workspace-layout#classic-and-typescript-solution-workspaces) for how the two differ.
 
 You will be asked if you would like to use Nx Cloud and/or remote caching. Either option is fine. Once the workspace has been created, run `cd <workspace-name>`.
 
@@ -57,6 +57,8 @@ Once installed, run the Forge app generator to generate a Forge app. Replace `<n
 ```shell
 nx g @toolsplus/nx-forge:app apps/<nx-forge-app-name>
 ```
+
+In a TypeScript solution workspace, the project name is the package name, for example `@<workspace-name>/<nx-forge-app-name>`. Use it wherever this guide says `<nx-forge-app-name>` in an Nx command, or add `--name=<nx-forge-app-name>` to the generator command to name the project `<nx-forge-app-name>`.
 
 ### Adding a Custom UI module
 
@@ -176,7 +178,7 @@ modules:
       handler: index.handler
 resources:
   - key: project-page
-    path: <custom-ui-app-name>
+    path: '<custom-ui-app-name>'
     tunnel:
       port: 4200
 permissions:
@@ -194,7 +196,7 @@ app:
 
 :::
 
-The most significant bit to note here is that the `path` property of the `project-page` resource must reference the Custom UI project name from the previous step. This declaration tells the Nx Forge plugin which Nx app project corresponds to the `project-page` resource. If you are unsure about the project name, you can always look it up via the `name` property in the `project.json` file. The plugin will replace the project name path with the path to the actual Custom UI build artifact during the Forge app build. Refer to [the project graph concept documentation](../concepts/project-graph) for further details.
+The most significant bit to note here is that the `path` property of the `project-page` resource must reference the Custom UI project name from the previous step. This declaration tells the Nx Forge plugin which Nx app project corresponds to the `project-page` resource. If you are unsure about the project name, run `nx show projects`. In a TypeScript solution workspace, it is the package name of the Custom UI project, for example `@<workspace-name>/<custom-ui-app-name>`. Keep the quotes, because a YAML value cannot start with `@`. The plugin will replace the project name path with the path to the actual Custom UI build artifact during the Forge app build. Refer to [the project graph concept documentation](../concepts/project-graph) for further details.
 
 The `permissions.content.styles` entry is only needed if your Custom UI uses Atlassian Design System components (`@atlaskit/*`). They are styled with Atlassian's Compiled CSS-in-JS library, which adds `<style>` elements to the page at runtime, and Forge's content security policy blocks those unless the manifest allows `unsafe-inline`. Plain CSS doesn't need it, because Nx writes it to a separate stylesheet. Remove the entry if you don't use these components, so that the app keeps the stricter policy. See [content permissions](https://developer.atlassian.com/platform/forge/manifest-reference/permissions/) in the Forge docs.
 
