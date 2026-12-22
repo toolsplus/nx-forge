@@ -37,12 +37,14 @@ resources:
     path: '@acme/custom-ui'
 ```
 
+If the `resourceOutputPathMap` option of a `package` target has an entry for the UI project, change its key to the new name too.
+
 ## Updating the Forge apps
 
 Make these changes for each Forge app, in addition to the steps in the Nx guide:
 
 1. **Change the output path of the bundle.** `package` looks for the bundle in the `functions` folder of the new artifact directory.
-   - **Webpack:** in `webpack.config.js`, remove `outputPath` from the options of `NxAppWebpackPlugin` and set `output.path` to `join(__dirname, 'dist/functions')`. Import `join` from `path`. Nx reads the build output to cache from `output.path`, so you can also remove `outputs` if you set it for the `build` target.
+   - **Webpack:** in `webpack.config.js`, set `output.path` to `join(__dirname, 'dist/functions')`, with `join` imported from `path`. If the options of `NxAppWebpackPlugin` still contain `outputPath`, remove it. Nx reads the build output to cache from `output.path`, so you can also remove `outputs` if you set it for the `build` target.
    - **esbuild:** in the options of the `build` target, set `outputPath` to `<project root>/dist/functions`, for example `apps/my-forge-app/dist/functions`. The path is relative to the workspace root.
 2. **Update other references to the old artifact directory.** Search the workspace for `dist/<project root>`, for example `dist/apps/my-forge-app`. Typical places are an `outputPath`, `cwd`, `outputs` or `resourceOutputPathMap` that you set in `nx.json` or in the project configuration, and CI scripts, for example for uploading source maps. If a value only repeats what [Nx Forge infers](./migrating-to-inferred-tasks), remove it.
 3. **Add the workspace libraries that the app imports** to the `dependencies` of its `package.json`. A UI project doesn't need an entry, because the resource `path` in the manifest already links it to the app.

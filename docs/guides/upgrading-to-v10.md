@@ -80,7 +80,7 @@ nx migrate --run-migrations
 The migration makes these changes to each Forge app project:
 
 - If the build configuration has the shape of a generated app, it changes the build output path from `.../src` to `.../functions` and makes the build inline npm dependencies:
-  - Webpack: in the `NxAppWebpackPlugin` options in `webpack.config.js`, it changes `outputPath` and adds `externalDependencies: 'none'`.
+  - Webpack: in the `NxAppWebpackPlugin` options in `webpack.config.js`, it changes `outputPath` and adds `externalDependencies: 'none'`. It then replaces `outputPath` with Webpack's own `output.path`, so that Nx caches the bundle and can restore it.
   - esbuild: in the `@nx/esbuild:esbuild` build target in `project.json`, it changes `outputPath` and sets `thirdParty: true`.
 - If `manifest.yml` has no `package` section yet, it configures manual Forge packaging there and keeps your comments and formatting.
 - It moves the `path` of manifest resources in the old `src` folder, such as `src/assets`, to the `functions` folder.
@@ -129,7 +129,6 @@ module.exports = {
 
 The migration does not add these parts. Add them by hand:
 
-- **`output.path`.** Use it instead of the `outputPath` option of `NxAppWebpackPlugin`. Nx reads the build output to cache from `output.path`. Without it, a cached build does not restore the bundle, and `package` fails or packages an old bundle.
 - **`optimization.nodeEnv`.** The Forge runtime does not set `NODE_ENV`, and the Forge CLI's bundler used to set it to `production`. Without it, libraries that check `NODE_ENV` run their development code. Nx sets `NODE_ENV` for the build to match the build configuration: `production` by default, `development` with `--configuration=development`. `mode: 'production'` does not set it, because Nx sets the Webpack mode to `none` for Node apps.
 - **`sourceMap: true`.** It writes `index.js.map` next to the bundle.
 
