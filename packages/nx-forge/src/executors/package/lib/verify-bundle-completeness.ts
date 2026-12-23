@@ -209,7 +209,12 @@ export const verifyBundleCompleteness = (
 ): void => {
   if (!existsSync(join(bundlePath, 'index.js'))) {
     throw new Error(
-      `No bundle found in ${bundlePath}. Build the app before packaging it.`
+      [
+        `No bundle found in ${bundlePath}. Build the app before packaging it.`,
+        '',
+        "If you have built the app, the 'outputPath' option of the package target may not match the build. It must be the folder that contains the 'functions' folder that the build writes to.",
+        "The option can be set in the project configuration or in the target defaults in 'nx.json'.",
+      ].join('\n')
     );
   }
 

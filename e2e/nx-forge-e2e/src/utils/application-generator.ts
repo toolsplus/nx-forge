@@ -1,5 +1,6 @@
 import {
   existsSync,
+  mkdirSync,
   readFileSync,
   readdirSync,
   rmSync,
@@ -344,14 +345,42 @@ export const describeApplicationGenerator = (workspace: TestWorkspaceOptions) =>
           await runNxCommandAsync('sync', { cwd: workspaceDirectory });
         }
 
+        const functionsSourceDirectory = join(
+          workspaceDirectory,
+          projectRoot,
+          'src',
+          'functions'
+        );
+        const helperSpecPath = join(functionsSourceDirectory, 'helper.spec.ts');
+        const helperSpec = `import { helper } from './helper.js';\n\nit('helps', () => {\n  expect(helper()).toBe('help');\n});\n`;
+        if (workspace.layout === 'ts-solution') {
+          // Shares its name with the folder of the bundle, which the build owns.
+          mkdirSync(functionsSourceDirectory);
+          writeFileSync(
+            join(functionsSourceDirectory, 'helper.ts'),
+            `export const helper = (): string => 'help';\n`
+          );
+          writeFileSync(helperSpecPath, helperSpec);
+        }
+
         const indexJsPath = await expectBuildAndPackageOutput(projectRoot);
         expect(readFileSync(indexJsPath, 'utf8')).toContain(libraryMessage);
 
-        // Nx restores the bundle of the previous build from its cache.
         const { name } = readProjectConfiguration(
           workspaceDirectory,
           projectRoot
         );
+        if (workspace.layout === 'ts-solution') {
+          // Fails if the build makes typecheck skip the declarations it needs.
+          await runNxCommandAsync(
+            `run ${name}:typecheck --output-style=static`,
+            {
+              cwd: workspaceDirectory,
+            }
+          );
+        }
+
+        // Nx restores the bundle of the previous build from its cache.
         rmSync(indexJsPath);
         await runNxCommandAsync(`run ${name}:build`, {
           cwd: workspaceDirectory,
@@ -359,14 +388,14 @@ export const describeApplicationGenerator = (workspace: TestWorkspaceOptions) =>
         expect(existsSync(indexJsPath)).toBe(true);
 
         if (workspace.layout === 'ts-solution') {
-          // Fails if the build makes typecheck skip the declarations it needs.
-          writeFileSync(
-            join(workspaceDirectory, projectRoot, 'src', 'index.spec.ts'),
-            `import { handler } from './index';\n\nit('exports the handler', () => {\n  expect(handler).toBeDefined();\n});\n`
+          // Fails if the build deletes declarations that typecheck emitted.
+          writeFileSync(helperSpecPath, `${helperSpec}// changed\n`);
+          await runNxCommandAsync(
+            `run ${name}:typecheck --output-style=static`,
+            {
+              cwd: workspaceDirectory,
+            }
           );
-          await runNxCommandAsync(`run ${name}:typecheck`, {
-            cwd: workspaceDirectory,
-          });
         }
       }
     );

@@ -889,10 +889,10 @@ describe('application generator', () => {
         .toMatchInlineSnapshot(`
         {
           "compilerOptions": {
-            "outDir": "dist",
+            "outDir": "out-tsc/app",
             "rootDir": "src",
             "sourceMap": true,
-            "tsBuildInfoFile": "dist/tsconfig.app.tsbuildinfo",
+            "tsBuildInfoFile": "out-tsc/app/tsconfig.app.tsbuildinfo",
             "types": [
               "node",
             ],
@@ -909,6 +909,44 @@ describe('application generator', () => {
         }
       `);
     });
+
+    it.each(['webpack', 'esbuild'] as const)(
+      'should emit declarations outside of the artifact directory with %s',
+      async (bundler) => {
+        await applicationGenerator(tree, {
+          directory: 'apps/my-forge-app',
+          bundler,
+        });
+
+        expect(
+          readJson(tree, 'apps/my-forge-app/tsconfig.app.json').compilerOptions
+        ).toMatchObject({
+          outDir: 'out-tsc/app',
+          tsBuildInfoFile: 'out-tsc/app/tsconfig.app.tsbuildinfo',
+        });
+      }
+    );
+
+    it.each(['jest', 'vitest'] as const)(
+      'should keep the output directory of the %s configuration',
+      async (unitTestRunner) => {
+        // The test runner generators load a copy of @nx/devkit that is not
+        // mocked, so they detect the package manager that runs the tests.
+        tree.write('pnpm-workspace.yaml', `packages: ['packages/*']\n`);
+
+        await applicationGenerator(tree, {
+          directory: 'apps/my-forge-app',
+          unitTestRunner,
+        });
+
+        const { compilerOptions } = readJson(
+          tree,
+          'apps/my-forge-app/tsconfig.spec.json'
+        );
+        expect(compilerOptions.outDir).toBe(`./out-tsc/${unitTestRunner}`);
+        expect(compilerOptions.tsBuildInfoFile).toBeUndefined();
+      }
+    );
 
     it('should build the webpack bundle into <project root>/dist', async () => {
       await applicationGenerator(tree, {

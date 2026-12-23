@@ -55,6 +55,22 @@ function updateTsConfigOptions(tree: Tree, options: NormalizedOptions) {
   });
 }
 
+// The build deletes the `functions` folder of `dist`, so declarations emitted
+// there would go missing while `tsc --build` still considers them up to date.
+function moveDeclarationsOutOfArtifactDirectory(
+  tree: Tree,
+  options: NormalizedOptions
+) {
+  updateJson(tree, `${options.appProjectRoot}/tsconfig.app.json`, (json) => ({
+    ...json,
+    compilerOptions: {
+      ...json.compilerOptions,
+      outDir: 'out-tsc/app',
+      tsBuildInfoFile: 'out-tsc/app/tsconfig.app.tsbuildinfo',
+    },
+  }));
+}
+
 // There are no tests by default, so set `--passWithNoTests` to avoid test failure on new project.
 function addPassWithNoTests(tree: Tree, projectName: string) {
   const projectConfig = readProjectConfiguration(tree, projectName);
@@ -191,6 +207,8 @@ export async function applicationGenerator(
         ? ['eslint.config.js', 'eslint.config.cjs', 'eslint.config.mjs']
         : undefined
     );
+    // `updateTsconfigFiles` would also apply an `outDir` to tsconfig.spec.json.
+    moveDeclarationsOutOfArtifactDirectory(tree, options);
   }
 
   sortPackageJsonFields(tree, options.appProjectRoot);

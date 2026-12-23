@@ -49,6 +49,7 @@ In a **TypeScript solution workspace**, each project is a package of the package
 - An import of a library resolves through the library's package `exports`. They usually point to the library's build output, so the app's `build` target builds the libraries it depends on first. [`nx tunnel`](../reference/executors#tunnel) builds them too before it starts.
 - A resource `path` in the manifest names the resource project, by default with its package name, for example `@acme/custom-ui-a`, and [`package`](../reference/executors#package) copies its build output to `resources/@acme/custom-ui-a` in the artifact directory.
 - Each Forge app's artifact directory is the `dist` folder inside the project, instead of a folder in the workspace's `dist`.
+- A Webpack build doesn't check types, because Nx has a separate `typecheck` target for that. Type errors therefore pass `build`, `package`, `deploy` and a Webpack-based `nx tunnel`. esbuild still checks types, in builds and in watch mode. To check types before you deploy, refer to [Checking types before packaging](../guides/getting-started#checking-types-before-packaging).
 
 Both layouts build the same bundle: a single CommonJS file, whatever module system the TypeScript configuration sets. Don't add a `"type": "module"` field to the app's `package.json`. The generated Webpack configuration is a CommonJS file, and `nx tunnel` runs the bundle inside the project folder, where the field would make Node load it as an ES module.
 

@@ -228,6 +228,31 @@ These settings tell Nx that when we call the `deploy` target on a project, it sh
 
 Feel free to customize and play around with these settings to tune them to your liking.
 
+#### Checking types before packaging
+
+In a TypeScript solution workspace, a Webpack build doesn't check types, because Nx has a separate `typecheck` target for that. To stop a Forge app with type errors from being packaged or deployed, add `typecheck` to the dependencies of `package`:
+
+::: code-group
+
+```json{7}[nx.json]:line-numbers
+{
+  "targetDefaults": {
+    "deploy": {
+      "dependsOn": ["package"]
+    },
+    "package": {
+      "dependsOn": ["build", "typecheck"]
+    }
+  }
+}
+```
+
+:::
+
+Only Forge apps get a `package` target from the plugin, and `deploy` is only covered if it depends on `package`, as above. Keep the target name `package` as the key. An `@toolsplus/nx-forge:package` key would replace the `package` entry completely, not merge with it.
+
+If `nx build` itself should fail on type errors, set `"dependsOn": ["^build", "typecheck"]` on the `build` target in the configuration of the project instead. It has to repeat `^build`, because it replaces the inferred value.
+
 ### Initial build, registration, deployment, and installation
 
 Before you can deploy the Forge app it needs to be registered with the Forge platform. To do this, initially build and package the Forge app (assuming you have configured the target dependencies above):
