@@ -47,8 +47,24 @@ Make these changes for each Forge app, in addition to the steps in the Nx guide:
    - **Webpack:** in `webpack.config.js`, set `output.path` to `join(__dirname, 'dist/functions')`, with `join` imported from `path`. If the options of `NxAppWebpackPlugin` still contain `outputPath`, remove it. Nx reads the build output to cache from `output.path`, so you can also remove `outputs` if you set it for the `build` target.
    - **esbuild:** in the options of the `build` target, set `outputPath` to `<project root>/dist/functions`, for example `apps/my-forge-app/dist/functions`. The path is relative to the workspace root.
 2. **Update other references to the old artifact directory.** Search the workspace for `dist/<project root>`, for example `dist/apps/my-forge-app`. Typical places are an `outputPath`, `cwd`, `outputs` or `resourceOutputPathMap` that you set in `nx.json` or in the project configuration, and CI scripts, for example for uploading source maps. If a value only repeats what [Nx Forge infers](./migrating-to-inferred-tasks), remove it.
+
+   Also search `nx.json` for the literal `dist/{projectRoot}`, which the first search doesn't find. In `targetDefaults`, it can be the `outputPath` of `package`, `deploy`, `register` and `tunnel`, and the `cwd` of `forge`. These values override the artifact directory that Nx Forge infers, so remove them too.
+
 3. **Add the workspace libraries that the app imports** to the `dependencies` of its `package.json`. A UI project doesn't need an entry, because the resource `path` in the manifest already links it to the app.
-4. **Leave out `"type": "module"`** in the app's `package.json`. The [bundle is a CommonJS file](../concepts/workspace-layout#classic-and-typescript-solution-workspaces).
+4. **Leave out `"type": "module"`** in the app's `package.json`. The [bundle is a CommonJS file](../concepts/workspace-layout#classic-and-typescript-solution-workspaces). Libraries can need the same change, see [Checking the module type of libraries](#checking-the-module-type-of-libraries).
+
+## Checking the module type of libraries
+
+Nx adds `"type": "module"` to the `package.json` of the libraries it generates. Leave the field out of a library if both of these apply:
+
+- It has a default import of a CommonJS package that sets `__esModule`, such as `@forge/react`, `@forge/resolver` or some entry points of `@atlaskit/*` packages.
+- Vite or esbuild bundles it, as part of a UI project or a Forge app.
+
+In a package with the field, Vite and esbuild follow the rules of Node and resolve such an import to the whole exports object of the package instead of its default export. A UI page then crashes or stays blank, and an esbuild Forge app fails when it loads, for example with `import_resolver.default is not a constructor`. Webpack isn't affected.
+
+This also applies to libraries that are built with `tsc`, because the bundler reads the `package.json` next to their build output. Leaving out the field doesn't help for `.mjs` files, which are always ES modules.
+
+TypeScript only reports the problem with `moduleResolution` set to `nodenext`, for example as `TS2351` for `new Resolver()`. With `bundler`, both the build and `typecheck` pass, so open the UI pages to check them. Other ESM libraries can keep the field.
 
 ## Updating the TypeScript configuration
 
@@ -57,11 +73,15 @@ The Nx guide explains how to [update the configuration of each project](https://
 - **`tsconfig.app.json` of Forge apps and UI projects:** set `outDir` to `./out-tsc/app`. With `./dist`, `typecheck` writes declaration files next to the build output, and `package` copies the whole build output of a UI project into the Forge app.
 - **`tsconfig.spec.json` of projects that use `ts-jest`:** set `rootDir` to `.` if you use TypeScript 6. Otherwise, the tests fail with the error `TS5011`.
 
+A Webpack build of a Forge app no longer checks types in a TypeScript solution workspace. To keep type errors out of a deployment, [add `typecheck` to the target defaults](./getting-started#checking-types-before-packaging).
+
 ## Verifying the migration
 
 Complete [the verification steps in the Nx guide](https://nx.dev/docs/kb/switch-to-workspaces-project-references#verify-the-migration) first. Then check each Forge app:
 
-1. Delete the `dist` folder in the workspace root, so that nothing uses old build output.
-2. Run `nx build <nx-forge-app-name>` and then `nx package <nx-forge-app-name>`. The project's `dist` folder now contains `manifest.yml`, `functions/index.js` and a folder for each UI project in `resources`. If `package` fails with `No bundle found`, the bundler still writes to the old output path.
+1. Delete the `dist` folder in the workspace root, so that nothing uses old build output. If an `outputPath` of `package` still points to it, `package` would otherwise succeed and package the old bundle.
+2. Run `nx build <nx-forge-app-name>` and then `nx package <nx-forge-app-name>`. The project's `dist` folder now contains `manifest.yml`, `functions/index.js` and a folder for each UI project in `resources`. If `package` fails with `No bundle found`, there are two possible causes:
+   - The bundler still writes to the old output path.
+   - The `package` target still has the old `outputPath`, set in the project configuration or in the target defaults in `nx.json`.
 3. Run `nx deploy <nx-forge-app-name>` and open the app in the product.
 4. Run `nx tunnel <nx-forge-app-name>` and check that a change to the app's code shows up.

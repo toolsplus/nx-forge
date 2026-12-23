@@ -147,6 +147,18 @@ nx watch-deps <nx-forge-app-name>
 
 The watch build of the tunnel then bundles the new library output. In a classic workspace, the watch build bundles libraries from their source, so the tunnel picks up their changes without `watch-deps`.
 
+If you configured the bundler of the app to resolve libraries from their source, for example through a custom condition, the app doesn't need the build output of its libraries. You can then limit `dependsOn` of the project's `tunnel` target to the projects of its Custom UI and UI Kit resources:
+
+```json
+{
+  "tunnel": {
+    "dependsOn": [{ "projects": ["@acme/custom-ui"], "target": "build" }]
+  }
+}
+```
+
+The resources still have to be built, because the tunnel packages their build output. Their builds keep their own dependencies, so this can save little time.
+
 ### Options
 
 <!-- nx-forge:options executor=tunnel -->

@@ -146,11 +146,19 @@ require('left-pad');`
   });
 
   describe('verifyBundleCompleteness', () => {
+    const noBundleFoundMessage = () =>
+      [
+        `No bundle found in ${bundlePath}. Build the app before packaging it.`,
+        '',
+        "If you have built the app, the 'outputPath' option of the package target may not match the build. It must be the folder that contains the 'functions' folder that the build writes to.",
+        "The option can be set in the project configuration or in the target defaults in 'nx.json'.",
+      ].join('\n');
+
     it('should fail if the bundle folder does not exist', () => {
       rmSync(bundlePath, { recursive: true });
 
       expect(() => verifyBundleCompleteness(bundlePath, [])).toThrow(
-        `No bundle found in ${bundlePath}. Build the app before packaging it.`
+        noBundleFoundMessage()
       );
     });
 
@@ -158,7 +166,7 @@ require('left-pad');`
       writeBundleFile('main.js', '');
 
       expect(() => verifyBundleCompleteness(bundlePath, [])).toThrow(
-        `No bundle found in ${bundlePath}. Build the app before packaging it.`
+        noBundleFoundMessage()
       );
     });
 
