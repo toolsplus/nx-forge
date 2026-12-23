@@ -37,6 +37,11 @@
       "description": "Moves the paths of Forge manifest resources in the old `src` folder of the artifact directory to the `functions` folder",
       "implementation": "./src/migrations/update-10-0-0/move-resource-paths",
       "documentation": "./src/migrations/update-10-0-0/move-resource-paths.md"
+    },
+    "update-10-2-1-set-webpack-output-path": {
+      "version": "10.2.1",
+      "description": "Sets `output.path` in Forge app Webpack configs instead of the plugin option `outputPath`, so that Nx caches the bundle",
+      "implementation": "./src/migrations/update-10-2-1/set-webpack-output-path"
     }
   },
   "packageJsonUpdates": {
